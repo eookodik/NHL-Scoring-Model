@@ -51,7 +51,7 @@ jobs:
           END: ${{ inputs.end }}
         run: |
           if [[ "$EVENT" == push ]]; then
-            python model.py backtest --start 2025-10-07 --end 2025-10-31
+            python model.py backtest
             python model.py daily --out reports/daily
           else
             args=("${MODE:-daily}")
@@ -65,12 +65,15 @@ jobs:
           path: reports/
           retention-days: 90
       - name: Archive pregame forecasts
+        env:
+          EVENT: ${{ github.event_name }}
+          MODE: ${{ inputs.mode }}
         if: github.ref_name == 'main'
         shell: bash
         run: |
           if [[ -f reports/daily/forecasts.csv ]]; then
             source_file=reports/daily/forecasts.csv
-          elif [[ "${{ github.event_name }}" == schedule || "${{ inputs.mode }}" == daily ]]; then
+          elif [[ "$EVENT" == schedule || "$MODE" == daily ]]; then
             source_file=reports/forecasts.csv
           else
             exit 0

@@ -1,6 +1,6 @@
 """Chronological regular-season NHL totals model."""
 import argparse
-from collections import defaultdict
+from collections import defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 import csv
 from datetime import date, datetime, timedelta, timezone
@@ -14,7 +14,8 @@ from zoneinfo import ZoneInfo
 
 from openpyxl import Workbook
 
-VERSION = "v1"
+VERSION = "v1.1"
+HISTORY_DAYS = 400
 WINDOW = 35
 PRIOR_GAMES = 12
 LINES = (4.5, 5, 5.5, 6, 6.5, 7, 7.5)
@@ -102,9 +103,8 @@ def forecast(games, start, end, lines, as_of=None):
     for game in games:
         by_day[game["date"]].append(game)
 
-    history = defaultdict(list)
-    league_away = []
-    league_home = []
+    history = defaultdict(lambda: deque(maxlen=WINDOW))
+    league = deque()
     rows = []
     if not by_day:
         return rows
@@ -114,21 +114,23 @@ def forecast(games, start, end, lines, as_of=None):
         slate = by_day[day]
         # Leave a full calendar day between results and ratings. The schedule
         # feed gives start times but not historical final-publication timestamps.
-        cutoff = date.fromisoformat(day) - timedelta(days=1)
-        if (cutoff - timedelta(days=1)).isoformat() in by_day:
-            for game in by_day[(cutoff - timedelta(days=1)).isoformat()]:
-                result = scores(game)
-                if result is None:
-                    continue
-                _, away, home = result
-                league_away.append(away)
-                league_home.append(home)
-                history[game["awayTeam"]["id"]].append((away, home))
-                history[game["homeTeam"]["id"]].append((home, away))
-        if not start.isoformat() <= day <= end.isoformat() or len(league_away) < 100:
+        game_date = date.fromisoformat(day)
+        ratings_through = (game_date - timedelta(days=2)).isoformat()
+        history_from = (game_date - timedelta(days=HISTORY_DAYS)).isoformat()
+        for game in by_day.get(ratings_through, ()):
+            result = scores(game)
+            if result is None:
+                continue
+            _, away, home = result
+            league.append((ratings_through, away, home))
+            history[game["awayTeam"]["id"]].append((ratings_through, away, home))
+            history[game["homeTeam"]["id"]].append((ratings_through, home, away))
+        while league and league[0][0] < history_from:
+            league.popleft()
+        if not start <= game_date <= end or len(league) < 100:
             continue
-        average_away = sum(league_away) / len(league_away)
-        average_home = sum(league_home) / len(league_home)
+        average_away = sum(away for _, away, _ in league) / len(league)
+        average_home = sum(home for _, _, home in league) / len(league)
         average = (average_away + average_home) / 2
         for game in slate:
             kickoff = parse_time(game["startTimeUTC"])
@@ -136,8 +138,10 @@ def forecast(games, start, end, lines, as_of=None):
                 continue
             away_team = game["awayTeam"]
             home_team = game["homeTeam"]
-            away_history = history[away_team["id"]][-WINDOW:]
-            home_history = history[home_team["id"]][-WINDOW:]
+            away_history = [(scored, allowed) for played, scored, allowed
+                            in history[away_team["id"]] if played >= history_from]
+            home_history = [(scored, allowed) for played, scored, allowed
+                            in history[home_team["id"]] if played >= history_from]
             away_attack = smoothed([scored for scored, _ in away_history], average) / average
             home_attack = smoothed([scored for scored, _ in home_history], average) / average
             away_defense = smoothed([allowed for _, allowed in away_history], average) / average
@@ -150,13 +154,14 @@ def forecast(games, start, end, lines, as_of=None):
             actual = result[0] if result else None
             candidates = {(line, "hypothetical", "", "", "") for line in LINES}
             candidates.update(lines.get(str(game["id"]), ()))
-            for line, market, price, quoted, quote_source in sorted(candidates):
+            for line, market, price, quoted, quote_source in sorted(
+                    candidates, key=lambda item: (item[0], item[1], item[3], str(item[2]), item[4])):
                 if quoted and parse_time(quoted) >= min(kickoff, as_of or kickoff):
                     continue
                 rows.append({
                     "version": VERSION, "game_id": game["id"], "date": day,
                     "start_et": kickoff.astimezone(EASTERN).isoformat(),
-                    "ratings_through": (cutoff - timedelta(days=1)).isoformat(),
+                    "ratings_through": ratings_through,
                     "forecast_at_utc": as_of.isoformat() if as_of else "",
                     "away": away_team["abbrev"], "home": home_team["abbrev"],
                     "away_reg_goals": away_rate, "home_reg_goals": home_rate,
@@ -186,12 +191,13 @@ def read_lines(path):
         for row in csv.DictReader(stream):
             game_id = row["game_id"]
             line = float(row["line"])
-            price = int(row["over_american"])
+            price_text = row.get("over_american", "").strip()
+            price = int(price_text) if price_text else ""
             market = row["market"]
             quote_time = parse_time(row["quoted_at_utc"])
             source = row["quote_source"].strip()
             if (not re.fullmatch(r"\d{10}", game_id) or not 0 < line <= 30
-                    or line * 2 != int(line * 2) or abs(price) < 100 or not source
+                    or line * 2 != int(line * 2) or (price != "" and abs(price) < 100) or not source
                     or market not in {"fanduel_main", "fanduel_alternate"}):
                 raise ValueError(f"Invalid FanDuel quote for {game_id}")
             quotes[game_id].append((line, market, price, quote_time.isoformat(), source))
@@ -231,13 +237,13 @@ def export(out, rows, grades=()):
         if not records:
             sheet.append(["No records"])
             continue
-        columns = list(records[0])
+        columns = list(dict.fromkeys(key for record in records for key in record))
         sheet.append(columns)
         sheet.freeze_panes = "A2"
         for row_number, record in enumerate(records, start=2):
-            sheet.append([record[column] for column in columns])
+            sheet.append([record.get(column) for column in columns])
             for column_number, column in enumerate(columns, start=1):
-                value = record[column]
+                value = record.get(column)
                 if isinstance(value, str) and value.startswith("="):
                     sheet.cell(row_number, column_number).data_type = "s"
         sheet.auto_filter.ref = sheet.dimensions
@@ -262,6 +268,26 @@ def grade_archive(path, games):
     return grades
 
 
+def rank_slate(rows):
+    """Rank verified main lines together, even when their goal thresholds differ."""
+    ranks = defaultdict(int)
+    for row in sorted(rows, key=lambda row: (-row["p_over"], row["game_id"])):
+        group = (row["date"], row["market"], None if row["market"] == "fanduel_main" else row["line"])
+        ranks[group] += 1
+        row["rank"] = ranks[group]
+        row["model_minus_line"] = row["projected_total"] - row["line"]
+        probability = row["p_over"]
+        if probability >= 0.60:
+            tier = "PLAY"
+        elif probability >= 0.55:
+            tier = "STRONG LEAN"
+        elif probability > 0.50:
+            tier = "LEAN"
+        else:
+            tier = "PASS"
+        row["tier"] = tier if row["market"] != "hypothetical" else ""
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["backtest", "daily"])
@@ -280,7 +306,7 @@ def main():
     if args.mode == "daily" and not today <= start <= end <= today + timedelta(days=7):
         parser.error("Daily forecast dates must fall within the next seven days")
     quotes = read_lines(args.lines)
-    history_start = start - timedelta(days=400)
+    history_start = start - timedelta(days=HISTORY_DAYS)
     if args.mode == "daily":
         archives = sorted(args.archive.glob("*.csv"))
         if archives:
@@ -292,10 +318,7 @@ def main():
         if not rows:
             raise ValueError("No eligible completed games in backtest")
     if args.mode == "daily":
-        ranks = {}
-        for row in sorted(rows, key=lambda row: (row["date"], row["line"], row["market"], -row["p_over"])):
-            key = row["date"], row["line"], row["market"]
-            row["rank"] = ranks[key] = ranks.get(key, 0) + 1
+        rank_slate(rows)
     export(args.out, rows, grade_archive(args.archive, games) if args.mode == "daily" else [])
     print(f"{args.mode}: {len(rows)} game/line records")
 

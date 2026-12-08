@@ -14,7 +14,7 @@ Install with `python -m pip install -r requirements.txt`. Run `python model.py b
 
 V1.1 estimates regulation goals for each side from up to 35 prior games using scoring and goals allowed shrunk toward the league average. Home and away league scoring set venue baselines. Both backtests and daily runs use a rolling 400-calendar-day history. Ratings use games dated at least two calendar days before puck drop to keep late prior-night games out of the morning snapshot. The league-average comparison uses the same data cutoff. The score distribution combines two Poisson goal counts and adds one goal when regulation ends tied. Full-game grading uses the NHL final score inclusive of overtime or the credited shootout goal. An exact whole-goal total is a push.
 
-The backtest reports actual win, push and loss counts and model versus league baseline goal MAE and Over Brier score. Under the binary Brier calculation a push is an outcome other than a win. Raw probabilities have no calibration or play tiers. V1 has no xG, confirmed goalie, team-specific special-teams or rest adjustments. Compare models on the same chronological sample before adopting any of those changes.
+The backtest reports actual win, push and loss counts and model versus league baseline goal MAE and Over Brier score. Under the binary Brier calculation a push is an outcome other than a win. Raw probabilities have not been calibrated. V1.1 has no xG, confirmed goalie, team-specific special-teams or rest adjustments. Compare models on the same chronological sample before adopting any of those changes.
 
 ## FanDuel quotes
 

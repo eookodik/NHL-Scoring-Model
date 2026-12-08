@@ -53,6 +53,10 @@ jobs:
           if [[ "$EVENT" == push ]]; then
             python model.py backtest
             python model.py daily --out reports/daily
+            if [[ ! -f reports/daily/forecasts.csv ]]; then
+              tomorrow=$(TZ=America/New_York date -d tomorrow +%F)
+              python model.py daily --start "$tomorrow" --end "$tomorrow" --out reports/daily
+            fi
           else
             args=("${MODE:-daily}")
             if [[ -n "$START" ]]; then args+=(--start "$START"); fi

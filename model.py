@@ -234,11 +234,12 @@ def export(out, rows, grades=()):
         columns = list(records[0])
         sheet.append(columns)
         sheet.freeze_panes = "A2"
-        for record in records:
+        for row_number, record in enumerate(records, start=2):
             sheet.append([record[column] for column in columns])
-            for cell in sheet[sheet.max_row]:
-                if cell.data_type == "f":
-                    cell.data_type = "s"
+            for column_number, column in enumerate(columns, start=1):
+                value = record[column]
+                if isinstance(value, str) and value.startswith("="):
+                    sheet.cell(row_number, column_number).data_type = "s"
         sheet.auto_filter.ref = sheet.dimensions
         with (out / f"{name.lower().replace(' ', '_')}.csv").open("w", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=columns)

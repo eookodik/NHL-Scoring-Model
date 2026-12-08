@@ -1,0 +1,87 @@
+name: NHL Over Model
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - model.py
+      - requirements.txt
+      - .github/workflows/nhl-model.yml
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Report to generate
+        type: choice
+        options: [backtest, daily]
+        default: daily
+      start:
+        description: Optional start date (YYYY-MM-DD)
+        type: string
+      end:
+        description: Optional end date (YYYY-MM-DD)
+        type: string
+  schedule:
+    - cron: '17 10,15 * * *'
+      timezone: America/New_York
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nhl-model-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Generate workbook and CSV reports
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          MODE: ${{ inputs.mode }}
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+        run: |
+          if [[ "$EVENT" == push ]]; then
+            python model.py backtest --start 2025-10-07 --end 2025-10-31
+            python model.py daily --out reports/daily
+          else
+            args=("${MODE:-daily}")
+            if [[ -n "$START" ]]; then args+=(--start "$START"); fi
+            if [[ -n "$END" ]]; then args+=(--end "$END"); fi
+            python model.py "${args[@]}"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nhl-over-reports
+          path: reports/
+          retention-days: 90
+      - name: Archive pregame forecasts
+        if: github.ref_name == 'main'
+        shell: bash
+        run: |
+          if [[ -f reports/daily/forecasts.csv ]]; then
+            source_file=reports/daily/forecasts.csv
+          elif [[ "${{ github.event_name }}" == schedule || "${{ inputs.mode }}" == daily ]]; then
+            source_file=reports/forecasts.csv
+          else
+            exit 0
+          fi
+          if [[ ! -f "$source_file" ]]; then exit 0; fi
+          mkdir -p archive
+          snapshot="archive/$(TZ=America/New_York date +%F)-${GITHUB_RUN_ID}.csv"
+          if [[ -e "$snapshot" ]]; then exit 0; fi
+          cp "$source_file" "$snapshot"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$snapshot"
+          git commit -m "Archive NHL pregame forecast ${GITHUB_RUN_ID}"
+          git push origin HEAD:main

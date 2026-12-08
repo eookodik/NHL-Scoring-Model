@@ -1,0 +1,303 @@
+"""Chronological regular-season NHL totals model."""
+import argparse
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+import csv
+from datetime import date, datetime, timedelta, timezone
+import json
+import math
+from pathlib import Path
+import re
+import time
+from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
+
+from openpyxl import Workbook
+
+VERSION = "v1"
+WINDOW = 35
+PRIOR_GAMES = 12
+LINES = (4.5, 5, 5.5, 6, 6.5, 7, 7.5)
+EASTERN = ZoneInfo("America/New_York")
+
+
+def get_week(day):
+    request = Request(f"https://api-web.nhle.com/v1/schedule/{day}",
+                      headers={"User-Agent": "NHL-Scoring-Model/1.0"})
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=15) as response:
+                week = json.load(response)["gameWeek"]
+            break
+        except OSError:
+            if attempt == 2:
+                raise
+            time.sleep(2 ** attempt)
+    dates = [date.fromisoformat(entry["date"]) for entry in week]
+    if dates != [day + timedelta(days=offset) for offset in range(7)]:
+        raise ValueError(f"Unexpected schedule window for {day}")
+    return week
+
+
+def get_schedule(start, end):
+    games = {}
+    starts = [start + timedelta(days=offset)
+              for offset in range(0, (end - start).days + 1, 7)]
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for week in pool.map(get_week, starts):
+            for entry in week:
+                if not start <= date.fromisoformat(entry["date"]) <= end:
+                    continue
+                for game in entry["games"]:
+                    if game["gameType"] == 2 and game["gameScheduleState"] == "OK":
+                        games[game["id"]] = {**game, "date": entry["date"]}
+    return sorted(games.values(), key=lambda game: (game["date"], game["startTimeUTC"], game["id"]))
+
+
+def parse_time(value):
+    timestamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if timestamp.utcoffset() is None:
+        raise ValueError("Timestamp requires a timezone")
+    return timestamp
+
+
+def scores(game):
+    if game["gameState"] not in {"FINAL", "OFF"}:
+        return None
+    away = game["awayTeam"]["score"]
+    home = game["homeTeam"]["score"]
+    period = game["gameOutcome"]["lastPeriodType"]
+    if period not in {"REG", "OT", "SO"} or away == home:
+        raise ValueError(f"Unexpected final score or period for {game['id']}")
+    finished_after_regulation = period in {"OT", "SO"}
+    reg_away = away - int(finished_after_regulation and away > home)
+    reg_home = home - int(finished_after_regulation and home > away)
+    if finished_after_regulation and reg_away != reg_home:
+        raise ValueError(f"Invalid OT/shootout score for {game['id']}")
+    return away + home, reg_away, reg_home
+
+
+def smoothed(values, prior):
+    return (sum(values) + PRIOR_GAMES * prior) / (len(values) + PRIOR_GAMES)
+
+
+def distribution(away_rate, home_rate):
+    def poisson(rate):
+        probabilities = [math.exp(-rate)]
+        for goals in range(1, 31):
+            probabilities.append(probabilities[-1] * rate / goals)
+        return probabilities
+
+    totals = defaultdict(float)
+    for away, p_away in enumerate(poisson(away_rate)):
+        for home, p_home in enumerate(poisson(home_rate)):
+            # A tie after regulation adds exactly one goal for full-game settlement.
+            totals[away + home + (away == home)] += p_away * p_home
+    mass = sum(totals.values())
+    return {goals: probability / mass for goals, probability in totals.items()}
+
+
+def forecast(games, start, end, lines, as_of=None):
+    by_day = defaultdict(list)
+    for game in games:
+        by_day[game["date"]].append(game)
+
+    history = defaultdict(list)
+    league_away = []
+    league_home = []
+    rows = []
+    if not by_day:
+        return rows
+    first_day = date.fromisoformat(min(by_day))
+    for offset in range((end - first_day).days + 1):
+        day = (first_day + timedelta(days=offset)).isoformat()
+        slate = by_day[day]
+        # Leave a full calendar day between results and ratings. The schedule
+        # feed gives start times but not historical final-publication timestamps.
+        cutoff = date.fromisoformat(day) - timedelta(days=1)
+        if (cutoff - timedelta(days=1)).isoformat() in by_day:
+            for game in by_day[(cutoff - timedelta(days=1)).isoformat()]:
+                result = scores(game)
+                if result is None:
+                    continue
+                _, away, home = result
+                league_away.append(away)
+                league_home.append(home)
+                history[game["awayTeam"]["id"]].append((away, home))
+                history[game["homeTeam"]["id"]].append((home, away))
+        if not start.isoformat() <= day <= end.isoformat() or len(league_away) < 100:
+            continue
+        average_away = sum(league_away) / len(league_away)
+        average_home = sum(league_home) / len(league_home)
+        average = (average_away + average_home) / 2
+        for game in slate:
+            kickoff = parse_time(game["startTimeUTC"])
+            if as_of is not None and (kickoff <= as_of or game["gameState"] not in {"FUT", "PRE"}):
+                continue
+            away_team = game["awayTeam"]
+            home_team = game["homeTeam"]
+            away_history = history[away_team["id"]][-WINDOW:]
+            home_history = history[home_team["id"]][-WINDOW:]
+            away_attack = smoothed([scored for scored, _ in away_history], average) / average
+            home_attack = smoothed([scored for scored, _ in home_history], average) / average
+            away_defense = smoothed([allowed for _, allowed in away_history], average) / average
+            home_defense = smoothed([allowed for _, allowed in home_history], average) / average
+            away_rate = average_away * away_attack * home_defense
+            home_rate = average_home * home_attack * away_defense
+            model = distribution(away_rate, home_rate)
+            baseline = distribution(average_away, average_home)
+            result = scores(game) if as_of is None else None
+            actual = result[0] if result else None
+            candidates = {(line, "hypothetical", "", "", "") for line in LINES}
+            candidates.update(lines.get(str(game["id"]), ()))
+            for line, market, price, quoted, quote_source in sorted(candidates):
+                if quoted and parse_time(quoted) >= min(kickoff, as_of or kickoff):
+                    continue
+                rows.append({
+                    "version": VERSION, "game_id": game["id"], "date": day,
+                    "start_et": kickoff.astimezone(EASTERN).isoformat(),
+                    "ratings_through": (cutoff - timedelta(days=1)).isoformat(),
+                    "forecast_at_utc": as_of.isoformat() if as_of else "",
+                    "away": away_team["abbrev"], "home": home_team["abbrev"],
+                    "away_reg_goals": away_rate, "home_reg_goals": home_rate,
+                    "projected_total": sum(g * p for g, p in model.items()),
+                    "baseline_total": sum(g * p for g, p in baseline.items()),
+                    "line": line, "market": market, "over_american": price,
+                    "quoted_at_utc": quoted, "quote_source": quote_source,
+                    "p_over": sum(p for g, p in model.items() if g > line),
+                    "p_push": model.get(line, 0), "p_under": sum(p for g, p in model.items() if g < line),
+                    "baseline_p_over": sum(p for g, p in baseline.items() if g > line),
+                    "final_total": actual, "result": grade(actual, line),
+                })
+    return rows
+
+
+def grade(actual, line):
+    if actual is None:
+        return ""
+    return "WIN" if actual > line else "PUSH" if actual == line else "LOSS"
+
+
+def read_lines(path):
+    quotes = defaultdict(list)
+    if not path.exists():
+        return quotes
+    with path.open(newline="") as stream:
+        for row in csv.DictReader(stream):
+            game_id = row["game_id"]
+            line = float(row["line"])
+            price = int(row["over_american"])
+            market = row["market"]
+            quote_time = parse_time(row["quoted_at_utc"])
+            source = row["quote_source"].strip()
+            if (not re.fullmatch(r"\d{10}", game_id) or not 0 < line <= 30
+                    or line * 2 != int(line * 2) or abs(price) < 100 or not source
+                    or market not in {"fanduel_main", "fanduel_alternate"}):
+                raise ValueError(f"Invalid FanDuel quote for {game_id}")
+            quotes[game_id].append((line, market, price, quote_time.isoformat(), source))
+    return quotes
+
+
+def summary(rows):
+    groups = defaultdict(list)
+    for row in rows:
+        if row["result"] and row["market"] == "hypothetical":
+            groups[row["line"]].append(row)
+    metrics = []
+    for line, sample in sorted(groups.items()):
+        count = len(sample)
+        wins = sum(row["result"] == "WIN" for row in sample)
+        pushes = sum(row["result"] == "PUSH" for row in sample)
+        metrics.append({
+            "line": line, "games": count, "wins": wins, "pushes": pushes,
+            "losses": count - wins - pushes, "win_rate_all": wins / count,
+            "mean_p_over": sum(row["p_over"] for row in sample) / count,
+            "brier_model": sum((row["p_over"] - (row["result"] == "WIN")) ** 2 for row in sample) / count,
+            "brier_baseline": sum((row["baseline_p_over"] - (row["result"] == "WIN")) ** 2 for row in sample) / count,
+            "mae_model": sum(abs(row["projected_total"] - row["final_total"]) for row in sample) / count,
+            "mae_baseline": sum(abs(row["baseline_total"] - row["final_total"]) for row in sample) / count,
+        })
+    return metrics
+
+
+def export(out, rows, grades=()):
+    out.mkdir(parents=True, exist_ok=True)
+    for filename in ("forecasts.csv", "backtest_summary.csv", "archived_grades.csv"):
+        (out / filename).unlink(missing_ok=True)
+    book = Workbook()
+    book.remove(book.active)
+    for name, records in (("Forecasts", rows), ("Backtest summary", summary(rows)), ("Archived grades", grades)):
+        sheet = book.create_sheet(name)
+        if not records:
+            sheet.append(["No records"])
+            continue
+        columns = list(records[0])
+        sheet.append(columns)
+        sheet.freeze_panes = "A2"
+        for record in records:
+            sheet.append([record[column] for column in columns])
+            for cell in sheet[sheet.max_row]:
+                if cell.data_type == "f":
+                    cell.data_type = "s"
+        sheet.auto_filter.ref = sheet.dimensions
+        with (out / f"{name.lower().replace(' ', '_')}.csv").open("w", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=columns)
+            writer.writeheader()
+            writer.writerows(records)
+    book.save(out / "NHL_Over_Audit.xlsx")
+
+
+def grade_archive(path, games):
+    by_id = {str(game["id"]): game for game in games}
+    grades = []
+    for frozen in sorted(path.glob("*.csv")):
+        with frozen.open(newline="") as stream:
+            for row in csv.DictReader(stream):
+                game = by_id.get(row["game_id"])
+                result = scores(game) if game else None
+                if result:
+                    grades.append({**row, "final_total": result[0],
+                                   "result": grade(result[0], float(row["line"]))})
+    return grades
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=["backtest", "daily"])
+    parser.add_argument("--start", type=date.fromisoformat)
+    parser.add_argument("--end", type=date.fromisoformat)
+    parser.add_argument("--out", type=Path, default=Path("reports"))
+    parser.add_argument("--archive", type=Path, default=Path("archive"))
+    parser.add_argument("--lines", type=Path, default=Path("inputs/fanduel_lines.csv"))
+    args = parser.parse_args()
+    as_of = datetime.now(timezone.utc)
+    today = as_of.astimezone(EASTERN).date()
+    end = args.end or (today if args.mode == "daily" else today - timedelta(days=1))
+    start = args.start or (end if args.mode == "daily" else date(2025, 10, 7))
+    if start > end or (args.mode == "backtest" and end >= today):
+        parser.error("Backtest requires a completed date range")
+    if args.mode == "daily" and not today <= start <= end <= today + timedelta(days=7):
+        parser.error("Daily forecast dates must fall within the next seven days")
+    quotes = read_lines(args.lines)
+    history_start = start - timedelta(days=400)
+    if args.mode == "daily":
+        archives = sorted(args.archive.glob("*.csv"))
+        if archives:
+            history_start = min(history_start, date.fromisoformat(archives[0].name[:10]))
+    games = get_schedule(history_start, end)
+    rows = forecast(games, start, end, quotes, as_of if args.mode == "daily" else None)
+    if args.mode == "backtest":
+        rows = [row for row in rows if row["result"]]
+        if not rows:
+            raise ValueError("No eligible completed games in backtest")
+    if args.mode == "daily":
+        ranks = {}
+        for row in sorted(rows, key=lambda row: (row["date"], row["line"], row["market"], -row["p_over"])):
+            key = row["date"], row["line"], row["market"]
+            row["rank"] = ranks[key] = ranks.get(key, 0) + 1
+    export(args.out, rows, grade_archive(args.archive, games) if args.mode == "daily" else [])
+    print(f"{args.mode}: {len(rows)} game/line records")
+
+
+if __name__ == "__main__":
+    main()

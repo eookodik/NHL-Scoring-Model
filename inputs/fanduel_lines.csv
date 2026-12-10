@@ -1,11 +1,14 @@
-game_id,line,market,quoted_at_utc,quote_source
-2026020486,6.5,fanduel_main,2026-12-08T21:00:00+00:00,AgentBets FanDuel snapshot
-2026020487,6.5,fanduel_main,2026-12-08T21:00:00+00:00,AgentBets FanDuel snapshot
-2026020488,6.5,fanduel_main,2026-12-08T21:00:00+00:00,AgentBets FanDuel snapshot
-2026020490,6.5,fanduel_main,2026-12-08T21:00:00+00:00,AgentBets FanDuel snapshot
-2026020492,5.5,fanduel_main,2026-12-08T21:00:00+00:00,AgentBets FanDuel snapshot
-2026020489,6.5,fanduel_main,2026-12-08T21:00:00+00:00,AgentBets FanDuel snapshot
-2026020491,6.5,fanduel_main,2026-12-08T21:00:00+00:00,AgentBets FanDuel snapshot
-2026020493,5.5,fanduel_main,2026-12-08T21:00:00+00:00,AgentBets FanDuel snapshot
-2026020494,6.5,fanduel_main,2026-12-08T21:00:00+00:00,AgentBets FanDuel snapshot
-2026020495,6.5,fanduel_main,2026-12-08T21:00:00+00:00,AgentBets FanDuel snapshot
+game_id,line,market,quoted_at_utc,quote_source,over_american,under_american
+2026020486,6.5,fanduel_main,2026-12-08T23:22:00Z,User FanDuel screenshot,114,-140
+2026020487,6.5,fanduel_main,2026-12-08T23:22:00Z,User FanDuel screenshot,-115,-105
+2026020488,6.5,fanduel_main,2026-12-08T23:22:00Z,User FanDuel screenshot,114,-140
+2026020490,6.5,fanduel_main,2026-12-08T23:22:00Z,User FanDuel screenshot,100,-122
+2026020492,5.5,fanduel_main,2026-12-08T23:22:00Z,User FanDuel screenshot,-138,112
+2026020489,6.5,fanduel_main,2026-12-08T23:22:00Z,User FanDuel screenshot,100,-122
+2026020491,6.5,fanduel_main,2026-12-08T23:22:00Z,User FanDuel screenshot,104,-128
+2026020493,5.5,fanduel_main,2026-12-08T23:22:00Z,User FanDuel screenshot,-140,114
+2026020494,6.5,fanduel_main,2026-12-08T23:22:00Z,User FanDuel screenshot,112,-138
+2026020495,6.5,fanduel_main,2026-12-08T23:22:00Z,User FanDuel screenshot,-115,-105
+2026020496,5.5,fanduel_main,2026-12-09T23:37:00Z,User FanDuel screenshot,-120,-102
+2026020497,5.5,fanduel_main,2026-12-09T23:37:00Z,User FanDuel screenshot,-134,110
+2026020498,6.5,fanduel_main,2026-12-09T23:37:00Z,User FanDuel screenshot,-110,-110

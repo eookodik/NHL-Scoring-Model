@@ -70,6 +70,23 @@ jobs:
             if [[ -n "$END" ]]; then args+=(--end "$END"); fi
             python model.py "${args[@]}"
           fi
+      - name: Summarize daily quote coverage
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import csv
+          from pathlib import Path
+
+          root = Path("reports/daily") if Path("reports/daily").is_dir() else Path("reports")
+          path = root / "forecasts.csv"
+          if path.exists():
+              with path.open() as stream:
+                  rows = list(csv.DictReader(stream))
+              daily = [r for r in rows if r.get("forecast_at_utc")]
+              if daily:
+                  games = {r["game_id"] for r in daily}
+                  priced = {r["game_id"] for r in daily if r["market"] == "fanduel_main"}
+                  print(f"FanDuel main-total coverage: **{len(priced)}/{len(games)} games**.")
+          PY
       - name: Include paper tracking in reports
         run: |
           if [[ -f tracking/paper_tracking.csv ]]; then
@@ -96,6 +113,9 @@ jobs:
             exit 0
           fi
           snapshot="archive/$(TZ=America/New_York date +%F)-${GITHUB_RUN_ID}.csv"
+          if [[ "$GITHUB_RUN_ATTEMPT" -gt 1 ]]; then
+            snapshot="${snapshot%.csv}-attempt${GITHUB_RUN_ATTEMPT}.csv"
+          fi
           if [[ -e "$snapshot" ]]; then exit 0; fi
           if [[ -f "$source_file" ]]; then
             mkdir -p archive

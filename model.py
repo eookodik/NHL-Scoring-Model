@@ -22,6 +22,7 @@ HISTORY_DAYS = 400
 WINDOW = 35
 PRIOR_GAMES = 12
 LINES = (4.5, 5, 5.5, 6, 6.5, 7, 7.5)
+STANDARD_MAIN_LINES = (5.5, 6.5)
 EASTERN = ZoneInfo("America/New_York")
 
 
@@ -273,24 +274,35 @@ def under_result(over_result):
     return {"WIN": "LOSS", "LOSS": "WIN"}.get(over_result, over_result)
 
 
-def edge_tier(gap):
-    if gap is None or gap < 2:
+def standard_main_line(row):
+    return row["market"] == "fanduel_main" and float(row["line"]) in STANDARD_MAIN_LINES
+
+
+def implied_probability(price):
+    if price in (None, ""):
+        return None
+    price = int(price)
+    if abs(price) < 100:
+        return None
+    return abs(price) / (abs(price) + 100) if price < 0 else 100 / (100 + price)
+
+
+def win_tier(signals, probability):
+    if min(signals) <= 0.50 or probability < 0.57:
         return "PASS"
-    if gap < 4.5:
-        return "LEAN"
-    if gap < 7:
-        return "STRONG LEAN"
-    return "PLAY"
+    return "60%+ PLAY" if probability >= 0.60 else "HIGH LEAN"
 
 
 def add_market_checks(row):
+    implied = {side: implied_probability(row[f"{side}_american"]) for side in ("over", "under")}
+    standard = standard_main_line(row)
+    market_sum = sum(implied.values()) if None not in implied.values() else None
     for side in ("over", "under"):
-        price = row[f"{side}_american"]
-        if price == "":
+        row[f"{side}_tier"] = "PASS" if standard else ""
+        break_even = implied[side]
+        if break_even is None:
             row[f"{side}_parlay_flag"] = "PRICE MISSING"
-            row[f"{side}_tier"] = "PASS"
             continue
-        break_even = abs(price) / (abs(price) + 100) if price < 0 else 100 / (100 + price)
         # A push returns the stake. Compare payout to win probability among decisions.
         model = row[f"p_{side}"] / (1 - row["p_push"])
         baseline = row[f"baseline_p_{side}"] / (1 - row["baseline_p_push"])
@@ -306,11 +318,18 @@ def add_market_checks(row):
         else:
             flag = "NEITHER CLEARS"
         row[f"{side}_parlay_flag"] = flag
-        row[f"{side}_tier"] = edge_tier(model_gap)
+        if standard and market_sum:
+            market_win = break_even / market_sum
+            signals = (baseline, model, market_win)
+            three_way = sum(signals) / len(signals)
+            row[f"{side}_market_win_probability"] = market_win
+            row[f"{side}_three_way_win_probability"] = three_way
+            row[f"{side}_tier"] = win_tier(signals, three_way)
 
 
-def market_board(rows, side):
-    return [{
+def market_board(rows, sides=("over", "under")):
+    board = [{
+        "side": side,
         "start_et": row["start_et"], "away": row["away"], "home": row["home"],
         "projected_total": row["projected_total"], "v1_projected_total": row["v1_projected_total"],
         "scoring_source": row["scoring_source"],
@@ -326,13 +345,62 @@ def market_board(rows, side):
         "line": row["line"], "market": row["market"],
         "american_odds": row[f"{side}_american"], "baseline_probability": row[f"baseline_p_{side}"],
         "matchup_probability": row[f"p_{side}"], "push_probability": row["p_push"],
+        "market_win_probability": row.get(f"{side}_market_win_probability"),
+        "three_way_win_probability": row.get(f"{side}_three_way_win_probability"),
+        "tier": row[f"{side}_tier"],
         "break_even": row.get(f"{side}_break_even"), "model_gap_pp": row.get(f"{side}_model_gap_pp"),
-        "baseline_gap_pp": row.get(f"{side}_baseline_gap_pp"), "tier": edge_tier(row.get(f"{side}_model_gap_pp")),
+        "baseline_gap_pp": row.get(f"{side}_baseline_gap_pp"),
         "parlay_flag": row[f"{side}_parlay_flag"], "quoted_at_utc": row["quoted_at_utc"],
         "quote_source": row["quote_source"], "final_total": row["final_total"],
         "result": row["result" if side == "over" else "under_result"],
-    } for row in rows if row["market"] != "hypothetical"]
+    } for row in rows if standard_main_line(row) for side in sides]
+    return sorted(board, key=lambda row: -(row["three_way_win_probability"] or 0))
 
+
+def replay_main_lines(rows, archive, historical_quotes):
+    """Join completed replay games to the latest recorded pregame FanDuel main totals."""
+    replay = {(str(row["game_id"]), row["line"]): row for row in rows
+              if row["market"] == "hypothetical" and row["line"] in STANDARD_MAIN_LINES and row["result"]}
+    starts = {game_id: parse_time(row["start_et"]) for (game_id, _), row in replay.items()}
+    quotes = {}
+    files = sorted(archive.glob("*.csv"))
+    if historical_quotes.is_file():
+        files.append(historical_quotes)
+    for path in files:
+        with path.open(newline="", encoding="utf-8") as stream:
+            for quote in csv.DictReader(stream):
+                game_id = quote["game_id"]
+                if game_id not in starts or quote["market"] != "fanduel_main" or not quote.get("quoted_at_utc"):
+                    continue
+                quoted = parse_time(quote["quoted_at_utc"])
+                if quoted >= starts[game_id]:
+                    continue
+                previous = quotes.get(game_id)
+                if previous is None or quoted > previous[0]:
+                    quotes[game_id] = quoted, quote
+
+    priced_rows = []
+    for game_id, (_, quote) in quotes.items():
+        forecast = replay.get((game_id, float(quote["line"])))
+        if forecast is None or any(implied_probability(quote.get(f"{side}_american")) is None
+                                   for side in ("over", "under")):
+            continue
+        priced = {**forecast, **{key: quote[key] for key in
+                  ("market", "over_american", "under_american", "quoted_at_utc", "quote_source")}}
+        add_market_checks(priced)
+        priced_rows.append(priced)
+
+    eligible = [row for row in market_board(priced_rows) if row["tier"] != "PASS"]
+    games = len(starts)
+    stats = []
+    for threshold in (0.57, 0.60):
+        results = [row["result"] for row in eligible if row["three_way_win_probability"] >= threshold]
+        wins = results.count("WIN")
+        stats.append({"minimum_three_way_win": threshold, "replay_games": games,
+                      "priced_games": len(priced_rows), "missing_quotes": games - len(priced_rows),
+                      "qualified_games": len(results), "wins": wins, "losses": results.count("LOSS"),
+                      "win_rate": wins / len(results) if results else None})
+    return priced_rows, stats
 
 
 def summary(rows):
@@ -387,23 +455,30 @@ def price_check_summary(rows, grades):
             for (side, check), results in sorted(groups.items())]
 
 
-def export(out, rows, grades=()):
+def export(out, rows, grades=(), priced_replay=(), replay_stats=()):
     out.mkdir(parents=True, exist_ok=True)
     for filename in ("forecasts.csv", "backtest_summary.csv", "archived_grades.csv",
-                     "over_board.csv", "under_board.csv", "price_checks.csv"):
+                     "main_line_board.csv", "over_board.csv", "under_board.csv", "price_checks.csv",
+                     "three_way_replay.csv"):
         (out / filename).unlink(missing_ok=True)
     book = Workbook()
     book.remove(book.active)
-    for name, records in (("Forecasts", rows), ("Over board", market_board(rows, "over")),
-                          ("Under board", market_board(rows, "under")),
+    board_rows = [*rows, *priced_replay]
+    for name, records in (("Forecasts", rows), ("Main line board", market_board(board_rows)),
+                          ("Over board", market_board(board_rows, ("over",))),
+                          ("Under board", market_board(board_rows, ("under",))),
                           ("Price checks", price_check_summary(rows, grades)),
+                          ("Three way replay", replay_stats),
                           ("Backtest summary", summary(rows)), ("Archived grades", grades)):
         sheet = book.create_sheet(name)
         if not records:
             sheet.append(["No records"])
             continue
         columns = list(dict.fromkeys(key for record in records for key in record))
-        sheet.append(columns)
+        labels = {"baseline_probability": "Simple baseline %", "matchup_probability": "Matchup model %",
+                  "market_win_probability": "Market Win %", "three_way_win_probability": "3-Way Win %",
+                  "tier": "Tier"}
+        sheet.append([labels.get(column, column) for column in columns])
         sheet.freeze_panes = "A2"
         for row_number, record in enumerate(records, start=2):
             sheet.append([record.get(column) for column in columns])
@@ -412,8 +487,10 @@ def export(out, rows, grades=()):
                 if isinstance(value, str) and value.startswith("="):
                     sheet.cell(row_number, column_number).data_type = "s"
                 elif isinstance(value, float) and column in {
-                        "baseline_probability", "matchup_probability", "push_probability", "break_even"}:
-                    sheet.cell(row_number, column_number).number_format = "0.0%"
+                        "baseline_probability", "matchup_probability", "push_probability", "break_even",
+                        "market_win_probability", "three_way_win_probability", "minimum_three_way_win",
+                        "win_rate"}:
+                    sheet.cell(row_number, column_number).number_format = "0.00%"
         sheet.auto_filter.ref = sheet.dimensions
         with (out / f"{name.lower().replace(' ', '_')}.csv").open("w", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=columns)
@@ -438,14 +515,22 @@ def grade_archive(path, games):
 
 
 def rank_slate(rows):
-    """Rank verified main lines together, even when their goal thresholds differ."""
+    """Rank main-line games by their higher three-way side probability."""
+    def ranking_score(row):
+        if standard_main_line(row):
+            return max(row.get("over_three_way_win_probability", 0),
+                       row.get("under_three_way_win_probability", 0))
+        return row["p_over"]
+
     ranks = defaultdict(int)
-    for row in sorted(rows, key=lambda row: (-row["p_over"], row["game_id"])):
-        group = (row["date"], row["market"], None if row["market"] == "fanduel_main" else row["line"])
+    for row in sorted(rows, key=lambda row: (-ranking_score(row), row["game_id"])):
+        group = (row["date"], row["market"], None if standard_main_line(row) else row["line"])
         ranks[group] += 1
         row["rank"] = ranks[group]
         row["model_minus_line"] = row["projected_total"] - row["line"]
-        row["tier"] = edge_tier(row.get("over_model_gap_pp")) if row["market"] != "hypothetical" else ""
+        best_side = ("over" if row.get("over_three_way_win_probability", 0)
+                     >= row.get("under_three_way_win_probability", 0) else "under")
+        row["tier"] = row.get(f"{best_side}_tier", "")
 
 
 def main():
@@ -458,6 +543,8 @@ def main():
     parser.add_argument("--end", type=date.fromisoformat)
     parser.add_argument("--out", type=Path, default=Path("reports"))
     parser.add_argument("--archive", type=Path, default=Path("archive"))
+    parser.add_argument("--historical-quotes", type=Path, default=Path("inputs/fanduel_lines.csv"),
+                        help="Existing timestamped FanDuel totals used in backtest reports")
     parser.add_argument("--paper-log", type=Path, default=Path("tracking/paper_tracking.csv"))
     args = parser.parse_args()
     as_of = datetime.now(timezone.utc)
@@ -517,7 +604,12 @@ def main():
             add_market_checks(row)
     if args.mode == "daily":
         rank_slate(rows)
-    export(args.out, rows, grade_archive(args.archive, games) if args.mode == "daily" else [])
+    if args.mode == "backtest":
+        priced_replay, replay_stats = replay_main_lines(rows, args.archive, args.historical_quotes)
+        print(f"Three-way replay coverage: {replay_stats[0]['priced_games']}/{replay_stats[0]['replay_games']} games.")
+        export(args.out, rows, priced_replay=priced_replay, replay_stats=replay_stats)
+    else:
+        export(args.out, rows, grade_archive(args.archive, games))
     if args.mode == "daily":
         finals = {str(g["id"]): result[0] for g in games if (result := scores(g)) is not None}
         count = nhl_automation.update_paper(args.paper_log, rows, finals)
@@ -527,8 +619,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-
-
-
-

@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import unicodedata
+import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -141,16 +142,22 @@ def daily_team_rates(team_frame, games, today, season):
     return result
 
 
+def adjusted_goalie_rate(gsax, seconds, appearances):
+    if seconds <= 0 or appearances <= 0:
+        return None
+    raw = gsax / (seconds / 3600)
+    if not isfinite(raw):
+        return None
+    return max(-.55, min(.55, raw * min(appearances / 10, 1)))
+
+
 def goalie_ratings(frame):
     teams = defaultdict(list)
     players = {}
     for row in frame.itertuples():
-        if row.icetime <= 0 or row.games_played <= 0:
+        rating = adjusted_goalie_rate(row.xGoals - row.goals, row.icetime, row.games_played)
+        if rating is None:
             continue
-        rate = (row.xGoals - row.goals) / (row.icetime / 3600)
-        if not isfinite(rate):
-            continue
-        rating = max(-.55, min(.55, rate * min(row.games_played / 10, 1)))
         item = (int(row.playerId), row.name, rating)
         players[item[0]] = item
         teams[team_code(row.team)].append((row.games_played, row.icetime, item))
@@ -220,6 +227,58 @@ def daily_goalies(frame, games, slate, today):
     return selections
 
 
+def boxscore_starters(game):
+    for attempt in range(3):
+        try:
+            box = request_json(f"{NHL}/{game['id']}/boxscore")
+            break
+        except (OSError, ValueError):
+            if attempt == 2:
+                return {}
+            time.sleep(2 ** attempt)
+    if box.get("id") != game["id"] or box.get("gameState") not in {"FINAL", "OFF"}:
+        return {}
+    starters = {}
+    for side in ("awayTeam", "homeTeam"):
+        goalie_rows = box.get("playerByGameStats", {}).get(side, {}).get("goalies", ())
+        starters_list = [g for g in goalie_rows if g.get("starter") is True]
+        if len(starters_list) == 1:
+            goalie = starters_list[0]
+            starters[side] = (goalie["playerId"], goalie.get("name", {}).get("default", ""))
+    return starters
+
+
+def replay_goalies(history, slate, goalie_games):
+    """Replay boxscore starter identities with rates frozen before each NHL date."""
+    by_date = defaultdict(list)
+    for game in slate:
+        by_date[game["date"]].append(game)
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        starters = dict(zip((game["id"] for game in slate), pool.map(boxscore_starters, slate)))
+    totals = defaultdict(lambda: [0., 0., 0])
+    cursor = 0
+    selections = {}
+    for day, games in sorted(by_date.items()):
+        while cursor < len(history) and history[cursor]["date"] < day:
+            past = history[cursor]
+            cursor += 1
+            if past["gameState"] not in {"FINAL", "OFF"}:
+                continue
+            season = past["id"] // 1_000_000
+            for player, seconds, gsax in goalie_games.get(past["id"], ()):
+                stats = totals[season, player]
+                stats[0] += gsax
+                stats[1] += seconds
+                stats[2] += 1
+        for game in games:
+            season = game["id"] // 1_000_000
+            for side, (player, name) in starters[game["id"]].items():
+                gsax, seconds, appearances = totals[season, player]
+                rating = adjusted_goalie_rate(gsax, seconds, appearances)
+                selections[game["id"], side] = (player, name, rating, "BOXSCORE_ACTUAL_STARTER")
+    return selections
+
+
 def update_paper(path, forecasts, finals):
     if path.exists():
         with path.open(newline="", encoding="utf-8") as stream:
@@ -266,3 +325,4 @@ def update_paper(path, forecasts, finals):
             writer.writerows(log)
         pending.replace(path)
     return len(log)
+

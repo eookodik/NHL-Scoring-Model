@@ -14,7 +14,7 @@ on:
       mode:
         description: Report to generate
         type: choice
-        options: [backtest, daily]
+        options: [backtest, daily, goalie-audit]
         default: daily
       start:
         description: Optional start date (YYYY-MM-DD)
@@ -65,9 +65,13 @@ jobs:
               python model.py daily --start "$tomorrow" --end "$tomorrow" --out reports/daily
             fi
           else
-            args=("${MODE:-daily}")
-            if [[ -n "$START" ]]; then args+=(--start "$START"); fi
-            if [[ -n "$END" ]]; then args+=(--end "$END"); fi
+            if [[ "$MODE" == goalie-audit ]]; then
+              args=(backtest --historical-goalies --start "${START:-2026-10-30}" --end "${END:-2026-12-10}")
+            else
+              args=("${MODE:-daily}")
+              if [[ -n "$START" ]]; then args+=(--start "$START"); fi
+              if [[ -n "$END" ]]; then args+=(--end "$END"); fi
+            fi
             python model.py "${args[@]}"
           fi
       - name: Summarize daily quote coverage

@@ -7,7 +7,6 @@ from datetime import date, datetime, timedelta, timezone
 import json
 import math
 from pathlib import Path
-import re
 import time
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
@@ -15,6 +14,7 @@ from zoneinfo import ZoneInfo
 from openpyxl import Workbook
 
 import nhl_inputs
+import nhl_automation
 
 VERSION = "v1.1"
 HISTORY_DAYS = 400
@@ -109,8 +109,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
     league = deque()
     team_xg = defaultdict(list)
     xg_league = deque()
-    goalie_history = defaultdict(deque)
-    shots, goalies, starters, team_stats = inputs or ({}, {}, {}, {})
+    shots, team_stats, daily_rates, goalie_choices = inputs or ({}, {}, {}, {})
     rows = []
     if not by_day:
         return rows
@@ -146,8 +145,6 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                     if transition is not None:
                         xg_league.append((ratings_through, away_stats, home_stats,
                                           pair[0][2], pair[1][2], transition))
-            for player, minutes, gsax in goalies.get(game["id"], ()):
-                goalie_history[season, player].append((minutes, gsax))
         while xg_league and xg_league[0][0] < history_from:
             xg_league.popleft()
         while league and league[0][0] < history_from:
@@ -199,23 +196,24 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
             if (len(transitions) >= nhl_inputs.MIN_CALIBRATION_GAMES and recent_ok
                     and min(len(away_xg), len(home_xg)) >= nhl_inputs.MIN_TEAM_GAMES):
                 adjustments = []
-                for side, team in (("away", away_team), ("home", home_team)):
-                    starter = starters.get((away_team["abbrev"], home_team["abbrev"], team["abbrev"]))
-                    adjustment = 0.
-                    if starter and starter[2] < kickoff:
-                        player, name, built, source = starter
-                        sample = goalie_history[season, player]
-                        if sample:
-                            adjustment = nhl_inputs.goalie_rate(sample)
+                season_inputs = []
+                for side, team, history_xg in (("away", away_team, away_xg), ("home", home_team, home_xg)):
+                    current = daily_rates.get(nhl_automation.team_code(team["abbrev"]))
+                    season_inputs.append([current] if current else history_xg)
+                    selection = goalie_choices.get((game["id"], f"{side}Team"))
+                    if selection:
+                        player, name, rating, status = selection
                         goalie_fields.update({
-                            f"{side}_confirmed_goalie": name,
-                            f"{side}_goalie_source": source,
-                            f"{side}_goalie_snapshot_utc": built.isoformat(),
-                            f"{side}_goalie_gsax_per60_adjustment": adjustment if sample else "",
+                            f"{side}_selected_goalie": name,
+                            f"{side}_goalie_player_id": player,
+                            f"{side}_goalie_status": status,
+                            f"{side}_goalie_gsax_per60_adjustment": rating,
                         })
-                    adjustments.append(adjustment)
+                    else:
+                        rating = None
+                    adjustments.append(rating or 0.)
                 away_rate, home_rate = nhl_inputs.scoring_rates(
-                    away_xg, home_xg, league_xg, *adjustments,
+                    *season_inputs, league_xg, *adjustments,
                     away_back_to_back=away_back_to_back, home_back_to_back=home_back_to_back)
                 model = nhl_inputs.calibrated_distribution(away_rate, home_rate, transitions)
                 scoring_source = "MoneyPuck team xG and NHL goals (70/30)"
@@ -233,7 +231,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                 if quoted and parse_time(quoted) >= min(kickoff, as_of or kickoff):
                     continue
                 rows.append({
-                    "version": "v2.1" if inputs is not None else VERSION,
+                    "version": "v2.2" if inputs is not None else VERSION,
                     "away_back_to_back": away_back_to_back, "home_back_to_back": home_back_to_back,
                     "away_b2b_goal_bonus": nhl_inputs.BACK_TO_BACK_GOALS * home_back_to_back if inputs else 0,
                     "home_b2b_goal_bonus": nhl_inputs.BACK_TO_BACK_GOALS * away_back_to_back if inputs else 0,
@@ -286,6 +284,7 @@ def add_market_checks(row):
         price = row[f"{side}_american"]
         if price == "":
             row[f"{side}_parlay_flag"] = "PRICE MISSING"
+            row[f"{side}_tier"] = "PASS"
             continue
         break_even = abs(price) / (abs(price) + 100) if price < 0 else 100 / (100 + price)
         # A push returns the stake. Compare payout to win probability among decisions.
@@ -303,6 +302,7 @@ def add_market_checks(row):
         else:
             flag = "NEITHER CLEARS"
         row[f"{side}_parlay_flag"] = flag
+        row[f"{side}_tier"] = edge_tier(model_gap)
 
 
 def market_board(rows, side):
@@ -311,8 +311,10 @@ def market_board(rows, side):
         "projected_total": row["projected_total"], "v1_projected_total": row["v1_projected_total"],
         "scoring_source": row["scoring_source"],
         "away_b2b_goal_bonus": row["away_b2b_goal_bonus"], "home_b2b_goal_bonus": row["home_b2b_goal_bonus"],
-        "away_confirmed_goalie": row.get("away_confirmed_goalie"),
-        "home_confirmed_goalie": row.get("home_confirmed_goalie"),
+        "away_selected_goalie": row.get("away_selected_goalie"),
+        "away_goalie_status": row.get("away_goalie_status"),
+        "home_selected_goalie": row.get("home_selected_goalie"),
+        "home_goalie_status": row.get("home_goalie_status"),
         "away_goalie_gsax_per60_adjustment": row.get("away_goalie_gsax_per60_adjustment"),
         "home_goalie_gsax_per60_adjustment": row.get("home_goalie_gsax_per60_adjustment"),
         "line": row["line"], "market": row["market"],
@@ -325,29 +327,6 @@ def market_board(rows, side):
         "result": row["result" if side == "over" else "under_result"],
     } for row in rows if row["market"] != "hypothetical"]
 
-
-def read_lines(path):
-    quotes = defaultdict(list)
-    if not path.exists():
-        return quotes
-    with path.open(newline="") as stream:
-        for row in csv.DictReader(stream):
-            game_id = row["game_id"]
-            line = float(row["line"])
-            price_text = row.get("over_american", "").strip()
-            price = int(price_text) if price_text else ""
-            under_text = row.get("under_american", "").strip()
-            under_price = int(under_text) if under_text else ""
-            market = row["market"]
-            quote_time = parse_time(row["quoted_at_utc"])
-            source = row["quote_source"].strip()
-            if (not re.fullmatch(r"\d{10}", game_id) or not 0 < line <= 30
-                    or line * 2 != int(line * 2) or (price != "" and abs(price) < 100) or not source
-                    or (under_price != "" and abs(under_price) < 100)
-                    or market not in {"fanduel_main", "fanduel_alternate"}):
-                raise ValueError(f"Invalid FanDuel quote for {game_id}")
-            quotes[game_id].append((line, market, price, quote_time.isoformat(), source, under_price))
-    return quotes
 
 
 def summary(rows):
@@ -463,8 +442,7 @@ def main():
     parser.add_argument("--end", type=date.fromisoformat)
     parser.add_argument("--out", type=Path, default=Path("reports"))
     parser.add_argument("--archive", type=Path, default=Path("archive"))
-    parser.add_argument("--lines", type=Path, default=Path("inputs/fanduel_lines.csv"))
-    parser.add_argument("--starters", type=Path, default=Path("inputs/starting_goalies.csv"))
+    parser.add_argument("--paper-log", type=Path, default=Path("tracking/paper_tracking.csv"))
     args = parser.parse_args()
     as_of = datetime.now(timezone.utc)
     today = as_of.astimezone(EASTERN).date()
@@ -474,46 +452,36 @@ def main():
         parser.error("Backtest requires a completed date range")
     if args.mode == "daily" and not today <= start <= end <= today + timedelta(days=7):
         parser.error("Daily forecast dates must fall within the next seven days")
-    quotes = read_lines(args.lines)
     history_start = start - timedelta(days=HISTORY_DAYS)
     if args.mode == "daily":
         archives = sorted(args.archive.glob("*.csv"))
         if archives:
             history_start = min(history_start, date.fromisoformat(archives[0].name[:10]))
     games = get_schedule(history_start, end)
+    quotes = {}
     inputs = None
     if args.scoring == "v2":
         seasons = sorted({g["id"] // 1_000_000 for g in games})
         with ThreadPoolExecutor(max_workers=4) as pool:
             shots = {key: value for part in pool.map(nhl_inputs.load_shots, seasons)
                      for key, value in part.items()}
-            goalies = {key: value for part in pool.map(nhl_inputs.load_goalies, seasons)
-                       for key, value in part.items()} if args.mode == "daily" else {}
         team_stats = nhl_inputs.load_team_xg({g["id"] for g in games})
-        starters = {}
-        if args.mode == "daily" and start <= today <= end:
-            try:
-                starters = {key: (*value, nhl_inputs.STARTERS) for key, value in
-                            nhl_inputs.parse_starters(
-                                nhl_inputs.fetch(nhl_inputs.STARTERS).decode("utf-8"),
-                                today, as_of).items()}
-            except OSError as error:
-                print(f"Confirmed starter feed unavailable: {error}")
-            override_rows = False
-            if args.starters.exists():
-                with args.starters.open(encoding="utf-8-sig") as stream:
-                    override_rows = any(csv.DictReader(stream))
-            if override_rows and seasons:
-                overrides = nhl_inputs.manual_goalies(
-                    args.starters, today, nhl_inputs.goalie_directory(seasons[-1]))
-                for game in games:
-                    if game["date"] != today.isoformat():
-                        continue
-                    away, home = game["awayTeam"]["abbrev"], game["homeTeam"]["abbrev"]
-                    for team in (away, home):
-                        if team in overrides:
-                            starters[away, home, team] = (*overrides[team], as_of, str(args.starters))
-        inputs = shots, goalies, starters, team_stats
+        inputs = shots, team_stats, {}, {}
+
+    if args.mode == "daily":
+        events = nhl_automation.fan_duel_payload()
+        if inputs and seasons:
+            team_frame, goalie_frame = nhl_automation.summary_frames(seasons[-1])
+            snapshot_at = datetime.now(timezone.utc)
+            slate = [g for g in games if start.isoformat() <= g["date"] <= end.isoformat()
+                     and g["gameState"] in {"FUT", "PRE"} and parse_time(g["startTimeUTC"]) > snapshot_at]
+            daily_rates = nhl_automation.daily_team_rates(team_frame, games, today.isoformat(), seasons[-1])
+            goalie_choices = nhl_automation.daily_goalies(goalie_frame, games, slate, today.isoformat())
+            print(f"MoneyPuck daily team ratings matched official game counts for {len(daily_rates)} teams.")
+            inputs = shots, team_stats, daily_rates, goalie_choices
+        as_of = datetime.now(timezone.utc)
+        quotes = nhl_automation.match_quotes(events, games, as_of)
+        print(f"Matched {len(quotes)} valid pregame FanDuel quotes.")
     rows = forecast(games, start, end, quotes, as_of if args.mode == "daily" else None, inputs)
     if args.mode == "backtest":
         rows = [row for row in rows if row["result"]]
@@ -525,10 +493,15 @@ def main():
     if args.mode == "daily":
         rank_slate(rows)
     export(args.out, rows, grade_archive(args.archive, games) if args.mode == "daily" else [])
+    if args.mode == "daily":
+        finals = {str(g["id"]): result[0] for g in games if (result := scores(g)) is not None}
+        count = nhl_automation.update_paper(args.paper_log, rows, finals)
+        print(f"Paper tracking: {count} recorded sides.")
     print(f"{args.mode}: {len(rows)} game/line records")
 
 
 if __name__ == "__main__":
     main()
+
 
 

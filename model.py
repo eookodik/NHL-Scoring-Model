@@ -17,6 +17,7 @@ import nhl_inputs
 import nhl_automation
 
 VERSION = "v1.1"
+USE_GOALIES_IN_PRIMARY = False
 HISTORY_DAYS = 400
 WINDOW = 35
 PRIOR_GAMES = 12
@@ -179,7 +180,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
             scoring_source = "score baseline"
             goalie_fields = {}
             score_model = distribution(away_rate, home_rate)
-            model = no_goalie_model = score_model
+            model = no_goalie_model = goalie_model = score_model
             season = game["id"] // 1_000_000
             away_xg = team_xg[season, away_team["id"]]
             home_xg = team_xg[season, home_team["id"]]
@@ -206,21 +207,19 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                     else:
                         rating = None
                     adjustments.append(rating or 0.)
-                away_rate, home_rate = nhl_inputs.scoring_rates(
-                    *season_inputs, league_xg, *adjustments,
-                    away_back_to_back=away_back_to_back, home_back_to_back=home_back_to_back)
-                model = distribution(away_rate, home_rate)
-                no_goalie_model = model
-                if any(adjustments):
-                    unadjusted = nhl_inputs.scoring_rates(
-                        *season_inputs, league_xg, away_back_to_back=away_back_to_back,
-                        home_back_to_back=home_back_to_back)
-                    no_goalie_model = distribution(*unadjusted)
+                rest = {"away_back_to_back": away_back_to_back, "home_back_to_back": home_back_to_back}
+                away_rate, home_rate = nhl_inputs.scoring_rates(*season_inputs, league_xg, **rest)
+                goalie_rates = nhl_inputs.scoring_rates(*season_inputs, league_xg, *adjustments, **rest)
+                no_goalie_model = distribution(away_rate, home_rate)
+                goalie_model = distribution(*goalie_rates) if any(adjustments) else no_goalie_model
+                model = goalie_model if USE_GOALIES_IN_PRIMARY else no_goalie_model
+                if USE_GOALIES_IN_PRIMARY:
+                    away_rate, home_rate = goalie_rates
                 scoring_source = "MoneyPuck team xG and NHL goals (70/30)"
             elif inputs is not None:
                 away_rate += nhl_inputs.BACK_TO_BACK_GOALS * home_back_to_back
                 home_rate += nhl_inputs.BACK_TO_BACK_GOALS * away_back_to_back
-                model = no_goalie_model = distribution(away_rate, home_rate)
+                model = no_goalie_model = goalie_model = distribution(away_rate, home_rate)
             baseline = distribution(average_away, average_home)
             result = scores(game) if as_of is None else None
             actual = result[0] if result else None
@@ -231,7 +230,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                 if quoted and parse_time(quoted) >= min(kickoff, as_of or kickoff):
                     continue
                 rows.append({
-                    "version": "v2.3" if inputs is not None else VERSION,
+                    "version": "v2.4" if inputs is not None else VERSION,
                     "away_back_to_back": away_back_to_back, "home_back_to_back": home_back_to_back,
                     "away_b2b_goal_bonus": nhl_inputs.BACK_TO_BACK_GOALS * home_back_to_back if inputs else 0,
                     "home_b2b_goal_bonus": nhl_inputs.BACK_TO_BACK_GOALS * away_back_to_back if inputs else 0,
@@ -248,6 +247,9 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                     "v1_p_over": sum(p for g, p in score_model.items() if g > line),
                     "no_goalie_projected_total": sum(g * p for g, p in no_goalie_model.items()),
                     "no_goalie_p_over": sum(p for g, p in no_goalie_model.items() if g > line),
+                    "shrunk_goalie_projected_total": sum(g * p for g, p in goalie_model.items()),
+                    "shrunk_goalie_p_over": sum(p for g, p in goalie_model.items() if g > line),
+                    "shrunk_goalie_p_under": sum(p for g, p in goalie_model.items() if g < line),
                     "line": line, "market": market, "over_american": price, "under_american": under_price,
                     "quoted_at_utc": quoted, "quote_source": quote_source,
                     "p_over": sum(p for g, p in model.items() if g > line),
@@ -312,6 +314,8 @@ def market_board(rows, side):
         "start_et": row["start_et"], "away": row["away"], "home": row["home"],
         "projected_total": row["projected_total"], "v1_projected_total": row["v1_projected_total"],
         "scoring_source": row["scoring_source"],
+        "shrunk_goalie_projected_total": row["shrunk_goalie_projected_total"],
+        "shrunk_goalie_probability": row[f"shrunk_goalie_p_{side}"],
         "away_b2b_goal_bonus": row["away_b2b_goal_bonus"], "home_b2b_goal_bonus": row["home_b2b_goal_bonus"],
         "away_selected_goalie": row.get("away_selected_goalie"),
         "away_goalie_status": row.get("away_goalie_status"),
@@ -347,6 +351,10 @@ def summary(rows):
             "mean_p_over": sum(row["p_over"] for row in sample) / count,
             "brier_model": sum((row["p_over"] - (row["result"] == "WIN")) ** 2 for row in sample) / count,
             "brier_baseline": sum((row["baseline_p_over"] - (row["result"] == "WIN")) ** 2 for row in sample) / count,
+            "brier_shrunk_goalie": sum((row["shrunk_goalie_p_over"] - (row["result"] == "WIN")) ** 2
+                                       for row in sample) / count,
+            "mae_shrunk_goalie": sum(abs(row["shrunk_goalie_projected_total"] - row["final_total"])
+                                    for row in sample) / count,
             "brier_no_goalie": sum((row["no_goalie_p_over"] - (row["result"] == "WIN")) ** 2
                                     for row in sample) / count,
             "mae_no_goalie": sum(abs(row["no_goalie_projected_total"] - row["final_total"])
@@ -519,6 +527,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 

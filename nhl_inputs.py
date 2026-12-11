@@ -1,18 +1,21 @@
 """Point-in-time NHL scoring inputs. Shot and goalie data by MoneyPuck.com."""
 from collections import Counter, defaultdict
 import csv
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from html import unescape
+from pathlib import Path
 from io import BytesIO, TextIOWrapper
 import math
 import re
+import unicodedata
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
 
 MONEYPUCK = "https://peter-tanner.com/moneypuck/downloads"
 STARTERS = "https://hockeyinsights.ca/goalies/"
-SHOT_PRIOR = 800
-GOALIE_MINUTES_PRIOR = 600
+TEAM_CSV = "https://moneypuck.com/moneypuck/playerData/careers/gameByGame/all_teams.csv"
+GOALIE_CSV = "https://moneypuck.com/moneypuck/playerData/seasonSummary/{season}/regular/goalies.csv"
+BACK_TO_BACK_GOALS = .20
 MIN_TEAM_GAMES = 5
 MIN_CALIBRATION_GAMES = 100
 
@@ -88,36 +91,79 @@ def fit_game(side_stats, regulation_scores, final_total):
             final_total - sum(regulation_scores))
 
 
-def blended_xg(history):
-    season, recent = history, history[-10:]
-    return tuple(.65 * sum(r[i] for r in season) / len(season)
-                 + .35 * sum(r[i] for r in recent) / len(recent) for i in (0, 1))
+def load_team_xg(game_ids):
+    request = Request(TEAM_CSV, headers={"User-Agent": "NHL-Scoring-Model/2.1"})
+    stats = defaultdict(dict)
+    with urlopen(request, timeout=65) as response, TextIOWrapper(response, encoding="utf-8-sig") as stream:
+        for row in csv.DictReader(stream):
+            if row["situation"] == "all" and int(row["gameId"]) in game_ids:
+                stats[int(row["gameId"])][row["home_or_away"]] = (
+                    float(row["xGoalsFor"]), float(row["xGoalsAgainst"]))
+    return stats
 
 
-def scoring_rates(away, home, league, away_goalie=0., home_goalie=0.):
-    axf, axa = blended_xg(away)
-    hxf, hxa = blended_xg(home)
-    al, hl, league_shots, league_goals = league
-    # Shrink actual and expected conversion toward the same measured league rate.
-    # Their ratio isolates finishing beyond the shot quality already captured by xG.
-    league_pct = league_goals / league_shots
-
-    def finishing(history):
-        xg = sum(r[0] for r in history)
-        shots = sum(r[2] for r in history)
-        goals = sum(r[3] for r in history)
-        denominator = shots + SHOT_PRIOR
-        actual = (goals + SHOT_PRIOR * league_pct) / denominator
-        expected = (xg + SHOT_PRIOR * league_pct) / denominator
-        return actual / expected
-
-    return (max(.2, axf * hxa / al * finishing(away) - home_goalie),
-            max(.2, hxf * axa / hl * finishing(home) - away_goalie))
+def player_key(name):
+    ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]", "", ascii_name.lower())
 
 
-def goalie_rate(totals):
-    minutes, gsax = totals
-    return max(-.8, min(.8, gsax * 60 / (minutes + GOALIE_MINUTES_PRIOR)))
+def goalie_directory(season):
+    catalog = defaultdict(set)
+    feed = fetch(GOALIE_CSV.format(season=season)).decode("utf-8-sig")
+    for row in csv.DictReader(feed.splitlines()):
+        if row["situation"] == "all":
+            catalog[player_key(row["name"])].add(int(row["playerId"]))
+    return catalog
+
+
+def manual_goalies(path, day, catalog):
+    overrides = {}
+    if not Path(path).exists():
+        return overrides
+    with open(path, encoding="utf-8-sig", newline="") as stream:
+        for row in csv.DictReader(stream):
+            if row["is_confirmed"].strip().lower() not in {"yes", "true", "1", "confirmed"}:
+                continue
+            if row.get("date") and date.fromisoformat(row["date"].strip()) != day:
+                continue
+            team, name = row["team"].strip().upper(), row["goalie_name"].strip()
+            ids = catalog.get(player_key(name), set())
+            if len(ids) != 1:
+                print(f"Confirmed goalie has no unique MoneyPuck match: {team} {name}")
+                continue
+            if team in overrides:
+                raise ValueError(f"Multiple confirmed goalie overrides for {team}")
+            overrides[team] = (next(iter(ids)), name)
+    return overrides
+
+
+def blended_rates(history):
+    return tuple((.70 * sum(r[i] for r in history) + .30 * sum(r[i + 2] for r in history))
+                 / len(history) for i in (0, 1))
+
+
+def scoring_rates(away, home, league, away_goalie=0., home_goalie=0.,
+                  away_back_to_back=False, home_back_to_back=False):
+    af, aa = blended_rates(away)
+    hf, ha = blended_rates(home)
+    league_away, league_home, clean_away, clean_home = league
+    # Scale the full-game team indexes to clean regulation scoring before
+    # the settlement model adds empty-net and OT/shootout goals.
+    return (
+        max(.2, clean_away * af * ha / league_away ** 2
+            - home_goalie + BACK_TO_BACK_GOALS * home_back_to_back),
+        max(.2, clean_home * hf * aa / league_home ** 2
+            - away_goalie + BACK_TO_BACK_GOALS * away_back_to_back),
+    )
+
+
+def goalie_rate(sample):
+    active = [(minutes, gsax) for minutes, gsax in sample if minutes > 0]
+    if not active:
+        return 0.
+    minutes, gsax = map(sum, zip(*active))
+    regressed = (gsax / (minutes / 60)) * min(len(active) / 10, 1.)
+    return max(-.55, min(.55, regressed))
 
 
 def calibrated_distribution(away_rate, home_rate, samples):
@@ -144,3 +190,4 @@ def calibrated_distribution(away_rate, home_rate, samples):
                 totals[a + h + extra] += pa * ph * chance
     mass = sum(totals.values())
     return {total: probability / mass for total, probability in totals.items()}
+

@@ -58,19 +58,37 @@ def request_json(url):
         return json.load(response)
 
 
+def odds_health(response, detail):
+    counts = []
+    for name, header in (("used", "x-requests-used"), ("remaining", "x-requests-remaining"),
+                         ("last cost", "x-requests-last")):
+        value = str(response.get(header, ""))
+        counts.append(f"{name} {value if value.isdecimal() else 'unavailable'}")
+    line = "Odds API credits: " + " | ".join(counts) + f" ({detail})"
+    print(line)
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        with open(summary_path, "a", encoding="utf-8") as stream:
+            stream.write(line + "\n")
+
+
 def fan_duel_payload():
     key = os.environ.get("ODDS_API_KEY", "").strip()
     if not key:
-        print("FanDuel prices unavailable: ODDS_API_KEY is missing.")
+        odds_health({}, "API key missing")
         return []
     params = urlencode({"apiKey": key, "regions": "us", "markets": "totals",
                         "bookmakers": "fanduel", "oddsFormat": "american"})
+    request = Request(f"{ODDS_URL}?{params}", headers={"User-Agent": "NHL-Scoring-Model/2.4"})
     try:
-        return request_json(f"{ODDS_URL}?{params}")
+        with urlopen(request, timeout=20) as response:
+            payload = json.load(response)
+            odds_health(response.headers, "FanDuel totals")
+            return payload
     except HTTPError as error:
-        print(f"FanDuel prices unavailable: Odds API returned HTTP {error.code}.")
+        odds_health(error.headers or {}, f"HTTP {error.code}")
     except (URLError, TimeoutError, ValueError):
-        print("FanDuel prices unavailable: Odds API network or response error.")
+        odds_health({}, "network or response error")
     return []
 
 
@@ -145,10 +163,10 @@ def daily_team_rates(team_frame, games, today, season):
 def adjusted_goalie_rate(gsax, seconds, appearances):
     if seconds <= 0 or appearances <= 0:
         return None
-    raw = gsax / (seconds / 3600)
-    if not isfinite(raw):
+    if not isfinite(gsax) or not isfinite(seconds):
         return None
-    return max(-.55, min(.55, raw * min(appearances / 10, 1)))
+    weighted = .25 * gsax / (seconds / 3600 + 30)
+    return max(-.20, min(.20, weighted))
 
 
 def goalie_ratings(frame):
@@ -325,4 +343,5 @@ def update_paper(path, forecasts, finals):
             writer.writerows(log)
         pending.replace(path)
     return len(log)
+
 

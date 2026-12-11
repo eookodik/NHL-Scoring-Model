@@ -535,6 +535,67 @@ def rank_slate(rows):
         row["tier"] = row.get(f"{best_side}_tier", "")
 
 
+def publish_daily_picks(path, rows, today, as_of, upcoming_count):
+    """Publish the current Eastern-date slate and one parlay from distinct games."""
+    main_lines = sorted(
+        (row for row in rows if row["date"] == today.isoformat() and standard_main_line(row)),
+        key=lambda row: (row["start_et"], row["game_id"]),
+    )
+    timestamp = as_of.astimezone(EASTERN).strftime("%Y-%m-%d %I:%M %p %Z")
+    page = [f"# NHL V2.4 picks — {today.isoformat()}", "", f"Last updated **{timestamp}**", "",
+            "Source: FanDuel main totals via The Odds API. Pregame snapshot.", "",
+            f"Standard FanDuel main lines available for **{len(main_lines)} of {upcoming_count}** upcoming games."]
+
+    def percent(value):
+        return "—" if value is None else f"{value:.2%}"
+
+    if main_lines:
+        page.extend([
+            "",
+            "| Start ET | Matchup | Projected goals | Side | FanDuel odds | Simple baseline % | Matchup model % | Market Win % | 3-Way Win % | Decision |",
+            "|---|---|---:|---|---:|---:|---:|---:|---:|---|",
+        ])
+
+    candidates = []
+    for game in main_lines:
+        matchup = f"{game['away']} @ {game['home']}"
+        start = parse_time(game["start_et"]).astimezone(EASTERN).strftime("%I:%M %p").lstrip("0")
+        for side in ("over", "under"):
+            pick = f"{side.title()} {game['line']:g}"
+            price = game[f"{side}_american"]
+            price_text = f"{int(price):+d}" if implied_probability(price) is not None else "—"
+            three_way = game.get(f"{side}_three_way_win_probability")
+            tier = game[f"{side}_tier"]
+            cells = (start, matchup, f"{game['projected_total']:.2f}", pick, price_text,
+                     percent(game[f"baseline_p_{side}"]), percent(game[f"p_{side}"]),
+                     percent(game.get(f"{side}_market_win_probability")), percent(three_way), tier)
+            page.append("| " + " | ".join(cells) + " |")
+            if tier in {"TOP PLAY", "PLAY"} and three_way is not None and price_text != "—":
+                candidates.append((three_way, game["game_id"], matchup, pick, tier, int(price)))
+
+    legs = {}
+    for candidate in sorted(candidates, key=lambda candidate: -candidate[0]):
+        legs.setdefault(candidate[1], candidate)
+        if len(legs) == 3:
+            break
+
+    page.extend(["", "## Suggested Daily Parlay", ""])
+    if len(legs) < 2:
+        page.append("No parlay today — fewer than 2 qualifying plays.")
+    else:
+        implied = math.prod(implied_probability(price) for _, _, _, _, _, price in legs.values())
+        american = round(100 * (1 / implied - 1)) if implied <= 0.5 else round(-100 * implied / (1 - implied))
+        for probability, _, matchup, pick, tier, price in legs.values():
+            page.append(f"- **{matchup} {pick} ({price:+d})** · {tier} · {probability:.2%} three-way")
+        page.extend(["", f"**Estimated combined odds {american:+d} · {implied:.2%} implied win probability**",
+                     "", "Calculated from the posted individual leg prices. The FanDuel bet slip may quote a different price."])
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text("\n".join(page) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["backtest", "daily"])
@@ -548,6 +609,7 @@ def main():
     parser.add_argument("--historical-quotes", type=Path, default=Path("inputs/fanduel_lines.csv"),
                         help="Existing timestamped FanDuel totals used in backtest reports")
     parser.add_argument("--paper-log", type=Path, default=Path("tracking/paper_tracking.csv"))
+    parser.add_argument("--results-readme", type=Path, default=Path("results/README.md"))
     args = parser.parse_args()
     as_of = datetime.now(timezone.utc)
     today = as_of.astimezone(EASTERN).date()
@@ -616,6 +678,10 @@ def main():
         finals = {str(g["id"]): result[0] for g in games if (result := scores(g)) is not None}
         count = nhl_automation.update_paper(args.paper_log, rows, finals)
         print(f"Paper tracking: {count} recorded sides.")
+        if args.scoring == "v2" and start <= today <= end:
+            upcoming = sum(g["date"] == today.isoformat() and g["gameState"] in {"FUT", "PRE"}
+                           and parse_time(g["startTimeUTC"]) > as_of for g in games)
+            publish_daily_picks(args.results_readme, rows, today, as_of, upcoming)
     print(f"{args.mode}: {len(rows)} game/line records")
 
 

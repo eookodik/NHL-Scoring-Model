@@ -103,7 +103,7 @@ jobs:
           name: nhl-over-reports
           path: reports/
           retention-days: 90
-      - name: Commit forecasts and paper tracking
+      - name: Publish picks and archive forecasts
         env:
           EVENT: ${{ github.event_name }}
           MODE: ${{ inputs.mode }}
@@ -129,6 +129,9 @@ jobs:
           fi
           if [[ -f tracking/paper_tracking.csv ]]; then
             git add tracking/paper_tracking.csv
+          fi
+          if [[ -f results/README.md ]]; then
+            git add results/README.md
           fi
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"

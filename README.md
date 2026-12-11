@@ -1,5 +1,7 @@
 # NHL Scoring Model
 
+[Today’s picks and parlay](results/README.md) · [NHL V2.4 instructions](NHL_INSTRUCTIONS.md)
+
 Python model for regular-season NHL game totals. It generates independent scoring forecasts, grades historical totals and archives daily forecasts before puck drop.
 
 ## Run on GitHub

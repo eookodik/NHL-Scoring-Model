@@ -28,9 +28,9 @@ The daily job retrieves both sides of FanDuel main totals from The Odds API. The
 
 The Main line board combines Over and Under sides for posted FanDuel main totals of 5.5 and 6.5 and sorts them by 3-Way Win %. The Over board and Under board show the same rankings for each side. Market Win % is each side's raw implied probability divided by the sum of the two implied probabilities. The 3-Way Win % is the equal-weight average of the simple baseline, primary matchup forecast, and Market Win %. Both FanDuel prices are required for a three-way score.
 
-Each signal must be strictly above 50%. Apply `60%+ PLAY` at a 3-Way Win % of at least 60%, `HIGH LEAN` from 57% up to 60%, and `PASS` otherwise. Thresholds use full precision. Break-even, edge, and price-check flags remain reference columns. Hypothetical thresholds remain available in the forecast and scoring audit.
+Each signal must be strictly above 50%. Apply `TOP PLAY` at a 3-Way Win % of at least 55.5%, `PLAY` from 54.0% up to 55.5%, and `PASS` otherwise. Thresholds use full precision. Break-even, edge, and price-check flags remain reference columns. Hypothetical thresholds remain available in the forecast and scoring audit.
 
-The replay joins completed games to the latest recorded pregame FanDuel main quote per game using the forecast archives and existing historical quotes. `--historical-quotes` can point to a different timestamped FanDuel CSV in the same format. The Three way replay sheet reports coverage and cumulative counts, wins, losses, and win rates at 57% and 60%. A blank win rate means there were no qualifying games. The daily paper ledger keeps each priced side and grades it against the original quote.
+The replay joins completed games to the latest recorded pregame FanDuel main quote per game using the forecast archives and existing historical quotes. `--historical-quotes` can point to a different timestamped FanDuel CSV in the same format. The Three way replay sheet reports coverage and cumulative counts, wins, losses, and win rates at 54.0% and 55.5%. A blank win rate means there were no qualifying games. The daily paper ledger keeps each priced side and grades it against the original quote.
 
 ## V2.4 paired goalie audit
 

@@ -23,6 +23,8 @@ WINDOW = 35
 PRIOR_GAMES = 12
 LINES = (4.5, 5, 5.5, 6, 6.5, 7, 7.5)
 STANDARD_MAIN_LINES = (5.5, 6.5)
+PLAY_MIN_WIN = 0.54
+TOP_PLAY_MIN_WIN = 0.555
 EASTERN = ZoneInfo("America/New_York")
 
 
@@ -288,9 +290,9 @@ def implied_probability(price):
 
 
 def win_tier(signals, probability):
-    if min(signals) <= 0.50 or probability < 0.57:
+    if min(signals) <= 0.50 or probability < PLAY_MIN_WIN:
         return "PASS"
-    return "60%+ PLAY" if probability >= 0.60 else "HIGH LEAN"
+    return "TOP PLAY" if probability >= TOP_PLAY_MIN_WIN else "PLAY"
 
 
 def add_market_checks(row):
@@ -393,7 +395,7 @@ def replay_main_lines(rows, archive, historical_quotes):
     eligible = [row for row in market_board(priced_rows) if row["tier"] != "PASS"]
     games = len(starts)
     stats = []
-    for threshold in (0.57, 0.60):
+    for threshold in (PLAY_MIN_WIN, TOP_PLAY_MIN_WIN):
         results = [row["result"] for row in eligible if row["three_way_win_probability"] >= threshold]
         wins = results.count("WIN")
         stats.append({"minimum_three_way_win": threshold, "replay_games": games,

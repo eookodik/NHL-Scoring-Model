@@ -109,7 +109,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
     league = deque()
     team_xg = defaultdict(list)
     xg_league = deque()
-    shots, team_stats, daily_rates, goalie_choices = inputs or ({}, {}, {}, {})
+    team_stats, daily_rates, goalie_choices = inputs or ({}, {}, {})
     rows = []
     if not by_day:
         return rows
@@ -139,12 +139,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                 home_stats = (*team_pair["HOME"], home_goals, away_goals)
                 team_xg[season, game["awayTeam"]["id"]].append(away_stats)
                 team_xg[season, game["homeTeam"]["id"]].append(home_stats)
-                if game["id"] in shots:
-                    pair = shots[game["id"]]
-                    transition = nhl_inputs.fit_game(pair, (away, home), result[0])
-                    if transition is not None:
-                        xg_league.append((ratings_through, away_stats, home_stats,
-                                          pair[0][2], pair[1][2], transition))
+                xg_league.append((ratings_through, away_stats, home_stats, away, home))
         while xg_league and xg_league[0][0] < history_from:
             xg_league.popleft()
         while league and league[0][0] < history_from:
@@ -157,14 +152,13 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
         previous_date = (game_date - timedelta(days=1)).isoformat()
         yesterday = {g[side]["id"] for g in by_day.get(previous_date, ())
                      if scores(g) is not None for side in ("awayTeam", "homeTeam")}
-        transitions = [item[-1] for item in xg_league]
-        if len(transitions) >= nhl_inputs.MIN_CALIBRATION_GAMES:
+        if len(xg_league) >= nhl_inputs.MIN_LEAGUE_GAMES:
             n = len(xg_league)
             league_xg = (
-                nhl_inputs.blended_rates([a for _, a, _, _, _, _ in xg_league])[0],
-                nhl_inputs.blended_rates([h for _, _, h, _, _, _ in xg_league])[0],
-                sum(a for _, _, _, a, _, _ in xg_league) / n,
-                sum(h for _, _, _, _, h, _ in xg_league) / n,
+                nhl_inputs.blended_rates([a for _, a, _, _, _ in xg_league])[0],
+                nhl_inputs.blended_rates([h for _, _, h, _, _ in xg_league])[0],
+                sum(a for _, _, _, a, _ in xg_league) / n,
+                sum(h for _, _, _, _, h in xg_league) / n,
             )
         for game in slate:
             kickoff = parse_time(game["startTimeUTC"])
@@ -185,7 +179,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
             scoring_source = "score baseline"
             goalie_fields = {}
             score_model = distribution(away_rate, home_rate)
-            model = score_model
+            model = no_goalie_model = score_model
             season = game["id"] // 1_000_000
             away_xg = team_xg[season, away_team["id"]]
             home_xg = team_xg[season, home_team["id"]]
@@ -193,7 +187,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
             home_back_to_back = home_team["id"] in yesterday
             recent_ok = (xg_league and date.fromisoformat(xg_league[-1][0])
                          >= game_date - timedelta(days=14))
-            if (len(transitions) >= nhl_inputs.MIN_CALIBRATION_GAMES and recent_ok
+            if (len(xg_league) >= nhl_inputs.MIN_LEAGUE_GAMES and recent_ok
                     and min(len(away_xg), len(home_xg)) >= nhl_inputs.MIN_TEAM_GAMES):
                 adjustments = []
                 season_inputs = []
@@ -215,12 +209,18 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                 away_rate, home_rate = nhl_inputs.scoring_rates(
                     *season_inputs, league_xg, *adjustments,
                     away_back_to_back=away_back_to_back, home_back_to_back=home_back_to_back)
-                model = nhl_inputs.calibrated_distribution(away_rate, home_rate, transitions)
+                model = distribution(away_rate, home_rate)
+                no_goalie_model = model
+                if any(adjustments):
+                    unadjusted = nhl_inputs.scoring_rates(
+                        *season_inputs, league_xg, away_back_to_back=away_back_to_back,
+                        home_back_to_back=home_back_to_back)
+                    no_goalie_model = distribution(*unadjusted)
                 scoring_source = "MoneyPuck team xG and NHL goals (70/30)"
             elif inputs is not None:
                 away_rate += nhl_inputs.BACK_TO_BACK_GOALS * home_back_to_back
                 home_rate += nhl_inputs.BACK_TO_BACK_GOALS * away_back_to_back
-                model = distribution(away_rate, home_rate)
+                model = no_goalie_model = distribution(away_rate, home_rate)
             baseline = distribution(average_away, average_home)
             result = scores(game) if as_of is None else None
             actual = result[0] if result else None
@@ -231,7 +231,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                 if quoted and parse_time(quoted) >= min(kickoff, as_of or kickoff):
                     continue
                 rows.append({
-                    "version": "v2.2" if inputs is not None else VERSION,
+                    "version": "v2.3" if inputs is not None else VERSION,
                     "away_back_to_back": away_back_to_back, "home_back_to_back": home_back_to_back,
                     "away_b2b_goal_bonus": nhl_inputs.BACK_TO_BACK_GOALS * home_back_to_back if inputs else 0,
                     "home_b2b_goal_bonus": nhl_inputs.BACK_TO_BACK_GOALS * away_back_to_back if inputs else 0,
@@ -246,6 +246,8 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                     "baseline_total": sum(g * p for g, p in baseline.items()),
                     "v1_projected_total": sum(g * p for g, p in score_model.items()),
                     "v1_p_over": sum(p for g, p in score_model.items() if g > line),
+                    "no_goalie_projected_total": sum(g * p for g, p in no_goalie_model.items()),
+                    "no_goalie_p_over": sum(p for g, p in no_goalie_model.items() if g > line),
                     "line": line, "market": market, "over_american": price, "under_american": under_price,
                     "quoted_at_utc": quoted, "quote_source": quote_source,
                     "p_over": sum(p for g, p in model.items() if g > line),
@@ -345,6 +347,10 @@ def summary(rows):
             "mean_p_over": sum(row["p_over"] for row in sample) / count,
             "brier_model": sum((row["p_over"] - (row["result"] == "WIN")) ** 2 for row in sample) / count,
             "brier_baseline": sum((row["baseline_p_over"] - (row["result"] == "WIN")) ** 2 for row in sample) / count,
+            "brier_no_goalie": sum((row["no_goalie_p_over"] - (row["result"] == "WIN")) ** 2
+                                    for row in sample) / count,
+            "mae_no_goalie": sum(abs(row["no_goalie_projected_total"] - row["final_total"])
+                                 for row in sample) / count,
             "mae_model": sum(abs(row["projected_total"] - row["final_total"]) for row in sample) / count,
             "mae_baseline": sum(abs(row["baseline_total"] - row["final_total"]) for row in sample) / count,
         })
@@ -438,6 +444,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["backtest", "daily"])
     parser.add_argument("--scoring", choices=["v1", "v2"], default="v2")
+    parser.add_argument("--historical-goalies", action="store_true",
+                        help="Replay actual NHL boxscore starters using only earlier goalie statistics")
     parser.add_argument("--start", type=date.fromisoformat)
     parser.add_argument("--end", type=date.fromisoformat)
     parser.add_argument("--out", type=Path, default=Path("reports"))
@@ -452,6 +460,8 @@ def main():
         parser.error("Backtest requires a completed date range")
     if args.mode == "daily" and not today <= start <= end <= today + timedelta(days=7):
         parser.error("Daily forecast dates must fall within the next seven days")
+    if args.historical_goalies and (args.mode != "backtest" or args.scoring != "v2"):
+        parser.error("--historical-goalies requires a V2 backtest")
     history_start = start - timedelta(days=HISTORY_DAYS)
     if args.mode == "daily":
         archives = sorted(args.archive.glob("*.csv"))
@@ -462,11 +472,18 @@ def main():
     inputs = None
     if args.scoring == "v2":
         seasons = sorted({g["id"] // 1_000_000 for g in games})
-        with ThreadPoolExecutor(max_workers=4) as pool:
-            shots = {key: value for part in pool.map(nhl_inputs.load_shots, seasons)
-                     for key, value in part.items()}
         team_stats = nhl_inputs.load_team_xg({g["id"] for g in games})
-        inputs = shots, team_stats, {}, {}
+        goalie_choices = {}
+        if args.historical_goalies:
+            slate = [g for g in games if start.isoformat() <= g["date"] <= end.isoformat()
+                     and scores(g) is not None]
+            audit_seasons = sorted({g["id"] // 1_000_000 for g in slate})
+            with ThreadPoolExecutor(max_workers=4) as pool:
+                goalie_games = {key: value for part in pool.map(nhl_inputs.load_goalie_games, audit_seasons)
+                                for key, value in part.items()}
+            goalie_choices = nhl_automation.replay_goalies(games, slate, goalie_games)
+            print(f"Historical starters: {len(goalie_choices)}/{2 * len(slate)} sides identified.")
+        inputs = team_stats, {}, goalie_choices
 
     if args.mode == "daily":
         events = nhl_automation.fan_duel_payload()
@@ -478,7 +495,7 @@ def main():
             daily_rates = nhl_automation.daily_team_rates(team_frame, games, today.isoformat(), seasons[-1])
             goalie_choices = nhl_automation.daily_goalies(goalie_frame, games, slate, today.isoformat())
             print(f"MoneyPuck daily team ratings matched official game counts for {len(daily_rates)} teams.")
-            inputs = shots, team_stats, daily_rates, goalie_choices
+            inputs = team_stats, daily_rates, goalie_choices
         as_of = datetime.now(timezone.utc)
         quotes = nhl_automation.match_quotes(events, games, as_of)
         print(f"Matched {len(quotes)} valid pregame FanDuel quotes.")
@@ -502,6 +519,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
 
 

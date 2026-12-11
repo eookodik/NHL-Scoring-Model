@@ -6,6 +6,7 @@ on:
     paths:
       - model.py
       - nhl_inputs.py
+      - nhl_automation.py
       - requirements.txt
       - .github/workflows/nhl-model.yml
   workflow_dispatch:
@@ -22,7 +23,9 @@ on:
         description: Optional end date (YYYY-MM-DD)
         type: string
   schedule:
-    - cron: '17 10,15,18,20,21 * * *'
+    - cron: '0 12 * * *'
+      timezone: America/New_York
+    - cron: '30 18 * * *'
       timezone: America/New_York
 
 permissions:
@@ -52,6 +55,7 @@ jobs:
           MODE: ${{ inputs.mode }}
           START: ${{ inputs.start }}
           END: ${{ inputs.end }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: |
           if [[ "$EVENT" == push ]]; then
             python model.py backtest
@@ -66,12 +70,18 @@ jobs:
             if [[ -n "$END" ]]; then args+=(--end "$END"); fi
             python model.py "${args[@]}"
           fi
+      - name: Include paper tracking in reports
+        run: |
+          if [[ -f tracking/paper_tracking.csv ]]; then
+            mkdir -p reports
+            cp tracking/paper_tracking.csv reports/paper_tracking.csv
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: nhl-over-reports
           path: reports/
           retention-days: 90
-      - name: Archive pregame forecasts
+      - name: Commit forecasts and paper tracking
         env:
           EVENT: ${{ github.event_name }}
           MODE: ${{ inputs.mode }}
@@ -85,15 +95,20 @@ jobs:
           else
             exit 0
           fi
-          if [[ ! -f "$source_file" ]]; then exit 0; fi
-          mkdir -p archive
           snapshot="archive/$(TZ=America/New_York date +%F)-${GITHUB_RUN_ID}.csv"
           if [[ -e "$snapshot" ]]; then exit 0; fi
-          cp "$source_file" "$snapshot"
+          if [[ -f "$source_file" ]]; then
+            mkdir -p archive
+            cp "$source_file" "$snapshot"
+            git add "$snapshot"
+          fi
+          if [[ -f tracking/paper_tracking.csv ]]; then
+            git add tracking/paper_tracking.csv
+          fi
+          if git diff --cached --quiet; then exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "$snapshot"
-          git commit -m "Archive NHL pregame forecast ${GITHUB_RUN_ID}"
+          git commit -m "Archive NHL forecasts and paper tracking ${GITHUB_RUN_ID}"
           for attempt in 1 2 3; do
             git pull --rebase origin main
             if git push origin HEAD:main; then exit 0; fi

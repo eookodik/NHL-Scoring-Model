@@ -14,6 +14,8 @@ from zoneinfo import ZoneInfo
 
 from openpyxl import Workbook
 
+import nhl_inputs
+
 VERSION = "v1.1"
 HISTORY_DAYS = 400
 WINDOW = 35
@@ -98,13 +100,17 @@ def distribution(away_rate, home_rate):
     return {goals: probability / mass for goals, probability in totals.items()}
 
 
-def forecast(games, start, end, lines, as_of=None):
+def forecast(games, start, end, lines, as_of=None, inputs=None):
     by_day = defaultdict(list)
     for game in games:
         by_day[game["date"]].append(game)
 
     history = defaultdict(lambda: deque(maxlen=WINDOW))
     league = deque()
+    team_xg = defaultdict(list)
+    xg_league = deque()
+    goalie_history = defaultdict(deque)
+    shots, goalies, starters = inputs or ({}, {}, {})
     rows = []
     if not by_day:
         return rows
@@ -125,6 +131,20 @@ def forecast(games, start, end, lines, as_of=None):
             league.append((ratings_through, away, home))
             history[game["awayTeam"]["id"]].append((ratings_through, away, home))
             history[game["homeTeam"]["id"]].append((ratings_through, home, away))
+            if game["id"] in shots:
+                pair = shots[game["id"]]
+                transition = nhl_inputs.fit_game(pair, (away, home), result[0])
+                if transition is not None:
+                    away_xg, home_xg = pair
+                    season = game["id"] // 1_000_000
+                    for key, own, opponent in (
+                            ("awayTeam", away_xg, home_xg), ("homeTeam", home_xg, away_xg)):
+                        team_xg[season, game[key]["id"]].append((own[0], opponent[0], own[1], own[2]))
+                    xg_league.append((ratings_through, away_xg, home_xg, transition))
+            for player, minutes, gsax in goalies.get(game["id"], ()):
+                goalie_history[player].append((ratings_through, minutes, gsax))
+        while xg_league and xg_league[0][0] < history_from:
+            xg_league.popleft()
         while league and league[0][0] < history_from:
             league.popleft()
         if not start <= game_date <= end or len(league) < 100:
@@ -132,6 +152,15 @@ def forecast(games, start, end, lines, as_of=None):
         average_away = sum(away for _, away, _ in league) / len(league)
         average_home = sum(home for _, _, home in league) / len(league)
         average = (average_away + average_home) / 2
+        transitions = [item[3] for item in xg_league]
+        if len(transitions) >= nhl_inputs.MIN_CALIBRATION_GAMES:
+            n = len(xg_league)
+            league_xg = (
+                sum(a[0] for _, a, _, _ in xg_league) / n,
+                sum(h[0] for _, _, h, _ in xg_league) / n,
+                sum(a[1] + h[1] for _, a, h, _ in xg_league),
+                sum(a[2] + h[2] for _, a, h, _ in xg_league),
+            )
         for game in slate:
             kickoff = parse_time(game["startTimeUTC"])
             if as_of is not None and (kickoff <= as_of or game["gameState"] not in {"FUT", "PRE"}):
@@ -148,7 +177,37 @@ def forecast(games, start, end, lines, as_of=None):
             home_defense = smoothed([allowed for _, allowed in home_history], average) / average
             away_rate = average_away * away_attack * home_defense
             home_rate = average_home * home_attack * away_defense
-            model = distribution(away_rate, home_rate)
+            scoring_source = "score baseline"
+            goalie_fields = {}
+            score_model = distribution(away_rate, home_rate)
+            model = score_model
+            season = game["id"] // 1_000_000
+            away_xg = team_xg[season, away_team["id"]]
+            home_xg = team_xg[season, home_team["id"]]
+            recent_ok = (xg_league and date.fromisoformat(xg_league[-1][0])
+                         >= game_date - timedelta(days=14))
+            if (len(transitions) >= nhl_inputs.MIN_CALIBRATION_GAMES and recent_ok
+                    and min(len(away_xg), len(home_xg)) >= nhl_inputs.MIN_TEAM_GAMES):
+                adjustments = []
+                for side, team in (("away", away_team), ("home", home_team)):
+                    starter = starters.get((away_team["abbrev"], home_team["abbrev"], team["abbrev"]))
+                    adjustment = 0.
+                    if starter and starter[2] < kickoff:
+                        player, name, built = starter
+                        sample = [(minutes, gsax) for played, minutes, gsax in goalie_history[player]
+                                  if played >= history_from]
+                        if sample:
+                            adjustment = nhl_inputs.goalie_rate(tuple(map(sum, zip(*sample))))
+                        goalie_fields.update({
+                            f"{side}_confirmed_goalie": name,
+                            f"{side}_goalie_source": nhl_inputs.STARTERS,
+                            f"{side}_goalie_snapshot_utc": built.isoformat(),
+                            f"{side}_goalie_gsax_per60_adjustment": adjustment if sample else "",
+                        })
+                    adjustments.append(adjustment)
+                away_rate, home_rate = nhl_inputs.scoring_rates(away_xg, home_xg, league_xg, *adjustments)
+                model = nhl_inputs.calibrated_distribution(away_rate, home_rate, transitions)
+                scoring_source = "MoneyPuck xG and NHL settlement"
             baseline = distribution(average_away, average_home)
             result = scores(game) if as_of is None else None
             actual = result[0] if result else None
@@ -159,7 +218,9 @@ def forecast(games, start, end, lines, as_of=None):
                 if quoted and parse_time(quoted) >= min(kickoff, as_of or kickoff):
                     continue
                 rows.append({
-                    "version": VERSION, "game_id": game["id"], "date": day,
+                    "version": "v2" if scoring_source.startswith("MoneyPuck") else VERSION,
+                    "scoring_source": scoring_source, **goalie_fields,
+                    "game_id": game["id"], "date": day,
                     "start_et": kickoff.astimezone(EASTERN).isoformat(),
                     "ratings_through": ratings_through,
                     "forecast_at_utc": as_of.isoformat() if as_of else "",
@@ -167,6 +228,8 @@ def forecast(games, start, end, lines, as_of=None):
                     "away_reg_goals": away_rate, "home_reg_goals": home_rate,
                     "projected_total": sum(g * p for g, p in model.items()),
                     "baseline_total": sum(g * p for g, p in baseline.items()),
+                    "v1_projected_total": sum(g * p for g, p in score_model.items()),
+                    "v1_p_over": sum(p for g, p in score_model.items() if g > line),
                     "line": line, "market": market, "over_american": price, "under_american": under_price,
                     "quoted_at_utc": quoted, "quote_source": quote_source,
                     "p_over": sum(p for g, p in model.items() if g > line),
@@ -190,14 +253,14 @@ def under_result(over_result):
     return {"WIN": "LOSS", "LOSS": "WIN"}.get(over_result, over_result)
 
 
-def hit_tier(probability):
-    if probability >= 0.60:
-        return "PLAY"
-    if probability >= 0.55:
-        return "STRONG LEAN"
-    if probability > 0.50:
+def edge_tier(gap):
+    if gap is None or gap < 2:
+        return "PASS"
+    if gap < 4.5:
         return "LEAN"
-    return "PASS"
+    if gap < 7:
+        return "STRONG LEAN"
+    return "PLAY"
 
 
 def add_market_checks(row):
@@ -227,11 +290,12 @@ def add_market_checks(row):
 def market_board(rows, side):
     return [{
         "start_et": row["start_et"], "away": row["away"], "home": row["home"],
-        "projected_total": row["projected_total"], "line": row["line"], "market": row["market"],
+        "projected_total": row["projected_total"], "v1_projected_total": row["v1_projected_total"],
+        "line": row["line"], "market": row["market"],
         "american_odds": row[f"{side}_american"], "baseline_probability": row[f"baseline_p_{side}"],
         "matchup_probability": row[f"p_{side}"], "push_probability": row["p_push"],
         "break_even": row.get(f"{side}_break_even"), "model_gap_pp": row.get(f"{side}_model_gap_pp"),
-        "baseline_gap_pp": row.get(f"{side}_baseline_gap_pp"), "tier": hit_tier(row[f"p_{side}"]),
+        "baseline_gap_pp": row.get(f"{side}_baseline_gap_pp"), "tier": edge_tier(row.get(f"{side}_model_gap_pp")),
         "parlay_flag": row[f"{side}_parlay_flag"], "quoted_at_utc": row["quoted_at_utc"],
         "quote_source": row["quote_source"], "final_total": row["final_total"],
         "result": row["result" if side == "over" else "under_result"],
@@ -364,12 +428,13 @@ def rank_slate(rows):
         ranks[group] += 1
         row["rank"] = ranks[group]
         row["model_minus_line"] = row["projected_total"] - row["line"]
-        row["tier"] = hit_tier(row["p_over"]) if row["market"] != "hypothetical" else ""
+        row["tier"] = edge_tier(row.get("over_model_gap_pp")) if row["market"] != "hypothetical" else ""
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("mode", choices=["backtest", "daily"])
+    parser.add_argument("--scoring", choices=["v1", "v2"], default="v2")
     parser.add_argument("--start", type=date.fromisoformat)
     parser.add_argument("--end", type=date.fromisoformat)
     parser.add_argument("--out", type=Path, default=Path("reports"))
@@ -391,7 +456,23 @@ def main():
         if archives:
             history_start = min(history_start, date.fromisoformat(archives[0].name[:10]))
     games = get_schedule(history_start, end)
-    rows = forecast(games, start, end, quotes, as_of if args.mode == "daily" else None)
+    inputs = None
+    if args.scoring == "v2":
+        seasons = sorted({g["id"] // 1_000_000 for g in games})
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            shots = {key: value for part in pool.map(nhl_inputs.load_shots, seasons)
+                     for key, value in part.items()}
+            goalies = {key: value for part in pool.map(nhl_inputs.load_goalies, seasons)
+                       for key, value in part.items()} if args.mode == "daily" else {}
+        starters = {}
+        if args.mode == "daily" and start <= today <= end:
+            try:
+                starters = nhl_inputs.parse_starters(
+                    nhl_inputs.fetch(nhl_inputs.STARTERS).decode("utf-8"), today, as_of)
+            except OSError as error:
+                print(f"Confirmed starter feed unavailable: {error}")
+        inputs = shots, goalies, starters
+    rows = forecast(games, start, end, quotes, as_of if args.mode == "daily" else None, inputs)
     if args.mode == "backtest":
         rows = [row for row in rows if row["result"]]
         if not rows:
@@ -407,3 +488,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

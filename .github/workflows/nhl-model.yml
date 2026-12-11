@@ -43,6 +43,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.ref_name == 'main' && 'main' || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

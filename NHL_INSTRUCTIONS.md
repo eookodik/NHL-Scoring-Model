@@ -20,3 +20,7 @@ Select up to three `TOP PLAY` or `PLAY` legs from distinct matchups, ordered by 
 With fewer than two qualifying games, show this exact line.
 
 > No parlay today — fewer than 2 qualifying plays.
+
+## Results
+
+For results, open the [V2.4 live record](tracking/v2.4/README.md) and the requested Eastern date. Show both sides of each game together with the original decision and HIT or MISS. Count only TOP PLAY and PLAY toward the official record. Track the first qualifying daily parlay separately. Use the first fully priced published board for each game starting December 11, 2026. Keep replay results and previous model versions separate. Give future rule changes their own dated records.

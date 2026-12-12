@@ -1,15 +1,6 @@
 [
   {
     "sport": "NHL",
-    "matchup": "MTL @ CBJ",
-    "start_time_et": "2026-12-12T13:00:00-05:00",
-    "side": "Under 6.5",
-    "fanduel_odds": -134,
-    "three_way_win_pct": 55.288717,
-    "decision": "PLAY"
-  },
-  {
-    "sport": "NHL",
     "matchup": "FLA @ DET",
     "start_time_et": "2026-12-12T19:00:00-05:00",
     "side": "Over 5.5",
@@ -22,8 +13,8 @@
     "matchup": "VGK @ TOR",
     "start_time_et": "2026-12-12T19:00:00-05:00",
     "side": "Under 6.5",
-    "fanduel_odds": -124,
-    "three_way_win_pct": 54.312658,
+    "fanduel_odds": -128,
+    "three_way_win_pct": 54.511074,
     "decision": "PLAY"
   }
 ]

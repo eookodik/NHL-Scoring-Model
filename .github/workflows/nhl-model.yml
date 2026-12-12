@@ -23,9 +23,11 @@ on:
         description: Optional end date (YYYY-MM-DD)
         type: string
   schedule:
+    - cron: '30 10 * * *'
+      timezone: America/New_York
     - cron: '0 12 * * *'
       timezone: America/New_York
-    - cron: '40 18 * * *'
+    - cron: '0 18 * * *'
       timezone: America/New_York
 
 permissions:
@@ -110,7 +112,7 @@ jobs:
         if: github.ref_name == 'main'
         shell: bash
         run: |
-          if [[ -f reports/daily/forecasts.csv ]]; then
+          if [[ "$EVENT" == push ]]; then
             source_file=reports/daily/forecasts.csv
           elif [[ "$EVENT" == schedule || "$MODE" == daily ]]; then
             source_file=reports/forecasts.csv
@@ -130,8 +132,8 @@ jobs:
           if [[ -f tracking/paper_tracking.csv ]]; then
             git add tracking/paper_tracking.csv
           fi
-          if [[ -f results/README.md ]]; then
-            git add results/README.md
+          if [[ -f results/README.md && -f results/latest_picks.json && -f results/board_state.json ]]; then
+            git add results/README.md results/latest_picks.json results/board_state.json
           fi
           if [[ -f tracking/paper_tracking.csv ]]; then
             python live_record.py

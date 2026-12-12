@@ -13,7 +13,7 @@ When the user types **NHL picks**, open this repository (`eookodik/NHL-Scoring-M
 
 ## Publishing and parlay
 
-The NHL Over Model GitHub Actions workflow runs at **12:00 p.m. and 6:40 p.m. Eastern**. Each daily run publishes that Eastern date’s remaining pregame slate to [results/README.md](results/README.md). The report includes the timestamp and the FanDuel prices fetched through The Odds API using the `ODDS_API_KEY` secret.
+The NHL Over Model GitHub Actions workflow runs at **10:30 a.m., noon, and 6:00 p.m. Eastern**. Each daily run publishes that Eastern date’s full board to [results/README.md](results/README.md). The report includes the timestamp and the FanDuel prices fetched through The Odds API using the `ODDS_API_KEY` secret.
 
 Select up to three `TOP PLAY` or `PLAY` legs from distinct matchups, ordered by highest 3-Way Win % first. Convert each posted leg price to decimal odds, multiply them, convert the result to American odds, and use the reciprocal of the decimal total as the implied win probability. These are calculated from the leg prices. FanDuel may display a different parlay price.
 
@@ -24,3 +24,6 @@ With fewer than two qualifying games, show this exact line.
 ## Results
 
 For results, open the [V2.4 live record](tracking/v2.4/README.md) and the requested Eastern date. Show both sides of each game together with the original decision and HIT or MISS. Count only TOP PLAY and PLAY toward the official record. Track the first qualifying daily parlay separately. Use the first fully priced published board for each game starting December 11, 2026. Keep replay results and previous model versions separate. Give future rule changes their own dated records.
+
+
+At or after the published start time, each game stays on the board with its last pregame projection, prices and decisions. The daily parlay and [aggregator feed](results/latest_picks.json) include upcoming TOP PLAY and PLAY sides only. The feed is an array ordered by descending consensus, with ISO 8601 Eastern timestamps, signed American prices, and percentages on a 0–100 scale. Consumers should check the Eastern date and require current time before start_time_et, including between refreshes. An empty array means no eligible picks.

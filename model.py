@@ -535,16 +535,64 @@ def rank_slate(rows):
         row["tier"] = row.get(f"{best_side}_tier", "")
 
 
-def publish_daily_picks(path, rows, today, as_of, upcoming_count):
-    """Publish the current Eastern-date slate and one parlay from distinct games."""
-    main_lines = sorted(
-        (row for row in rows if row["date"] == today.isoformat() and standard_main_line(row)),
-        key=lambda row: (row["start_et"], row["game_id"]),
-    )
+def daily_board(path, rows, today, as_of, archive):
+    """Keep the last pregame publication by NHL game ID, including both sides."""
+    day = today.isoformat()
+    state = path.with_name("board_state.json")
+    previous = {}
+    if state.exists():
+        previous = {str(row["game_id"]): row for row in json.loads(state.read_text(encoding="utf-8"))
+                    if row["date"] == day}
+    else:
+        # Upgrade an existing board even if the first refresh runs after puck drop.
+        for snapshot in sorted(archive.glob(f"{day}-*.csv")):
+            with snapshot.open(newline="", encoding="utf-8") as stream:
+                for row in csv.DictReader(stream):
+                    if row["date"] != day or row["version"] != "v2.4" or not standard_main_line(row):
+                        continue
+                    if parse_time(row["forecast_at_utc"]) >= parse_time(row["start_et"]):
+                        continue
+                    for key in ("line", "projected_total", "p_over", "p_under", "baseline_p_over",
+                                "baseline_p_under", "over_market_win_probability", "under_market_win_probability",
+                                "over_three_way_win_probability", "under_three_way_win_probability"):
+                        row[key] = float(row[key]) if row.get(key) else None
+                    previous[row["game_id"]] = row
+
+    board = {key: row for key, row in previous.items() if as_of >= parse_time(row["start_et"])}
+    for row in rows:
+        if row["date"] != day or not standard_main_line(row):
+            continue
+        key = str(row["game_id"])
+        if key in board:
+            continue
+        if as_of >= parse_time(row["start_et"]):
+            if key in previous:
+                board[key] = previous[key]
+        else:
+            board[key] = row
+
+    # Retain the last known quote across a temporary pregame feed gap for later locking.
+    previous.update(board)
+    write_json(state, list(previous.values()))
+    return sorted(board.values(), key=lambda row: (row["start_et"], int(row["game_id"])))
+
+
+def write_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pending = path.with_suffix(".tmp")
+    pending.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    pending.replace(path)
+
+
+def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("archive")):
+    """Publish the full board and export only eligible pregame legs."""
+    main_lines = daily_board(path, rows, today, as_of, archive)
+    locked_count = sum(as_of >= parse_time(game["start_et"]) for game in main_lines)
     timestamp = as_of.astimezone(EASTERN).strftime("%Y-%m-%d %I:%M %p %Z")
     page = [f"# NHL V2.4 picks — {today.isoformat()}", "", f"Last updated **{timestamp}**", "",
             "Source: FanDuel main totals via The Odds API. Pregame snapshot.", "",
-            f"Standard FanDuel main lines available for **{len(main_lines)} of {upcoming_count}** upcoming games."]
+            f"Standard FanDuel main lines available for **{len(main_lines) - locked_count} of {upcoming_count}** upcoming games. "
+            f"Locked games: **{locked_count}**.", "", "[Upcoming picks JSON](latest_picks.json)"]
 
     def percent(value):
         return "—" if value is None else f"{value:.2%}"
@@ -557,9 +605,13 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count):
         ])
 
     candidates = []
+    picks = []
     for game in main_lines:
         matchup = f"{game['away']} @ {game['home']}"
         start = parse_time(game["start_et"]).astimezone(EASTERN).strftime("%I:%M %p").lstrip("0")
+        locked = as_of >= parse_time(game["start_et"])
+        if locked:
+            start += " (locked)"
         for side in ("over", "under"):
             pick = f"{side.title()} {game['line']:g}"
             price = game[f"{side}_american"]
@@ -570,9 +622,17 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count):
                      percent(game[f"baseline_p_{side}"]), percent(game[f"p_{side}"]),
                      percent(game.get(f"{side}_market_win_probability")), percent(three_way), tier)
             page.append("| " + " | ".join(cells) + " |")
-            if tier in {"TOP PLAY", "PLAY"} and three_way is not None and price_text != "—":
+            if not locked and tier in {"TOP PLAY", "PLAY"} and three_way is not None and price_text != "—":
                 candidates.append((three_way, game["game_id"], matchup, pick, tier, int(price)))
 
+                picks.append({
+                    "sport": "NHL", "matchup": matchup, "start_time_et": game["start_et"],
+                    "side": pick, "fanduel_odds": int(price),
+                    "three_way_win_pct": round(100 * three_way, 6), "decision": tier,
+                })
+
+    picks.sort(key=lambda item: -item["three_way_win_pct"])
+    write_json(path.with_name("latest_picks.json"), picks)
     legs = {}
     for candidate in sorted(candidates, key=lambda candidate: -candidate[0]):
         legs.setdefault(candidate[1], candidate)
@@ -679,9 +739,10 @@ def main():
         count = nhl_automation.update_paper(args.paper_log, rows, finals)
         print(f"Paper tracking: {count} recorded sides.")
         if args.scoring == "v2" and start <= today <= end:
+            published_at = datetime.now(timezone.utc)
             upcoming = sum(g["date"] == today.isoformat() and g["gameState"] in {"FUT", "PRE"}
-                           and parse_time(g["startTimeUTC"]) > as_of for g in games)
-            publish_daily_picks(args.results_readme, rows, today, as_of, upcoming)
+                           and parse_time(g["startTimeUTC"]) > published_at for g in games)
+            publish_daily_picks(args.results_readme, rows, today, published_at, upcoming, args.archive)
     print(f"{args.mode}: {len(rows)} game/line records")
 
 

@@ -6,7 +6,7 @@ Python model for regular-season NHL game totals. It generates independent scorin
 
 ## Run on GitHub
 
-Open **Actions → NHL Over Model → Run workflow**. Choose **backtest** for a historical report or **daily** for the upcoming slate and grades of archived forecasts. Dates are Eastern time. Backtest defaults to October 7, 2025 through yesterday. Daily defaults to today's remaining games. Download **nhl-over-reports** from the run summary. The scheduled workflow runs at noon and 6:40 p.m. Eastern. Main-branch daily forecasts with games are saved in `archive/` and graded on subsequent runs.
+Open **Actions → NHL Over Model → Run workflow**. Choose **backtest** for a historical report or **daily** for the upcoming slate and grades of archived forecasts. Dates are Eastern time. Backtest defaults to October 7, 2025 through yesterday. Daily defaults to today's remaining games. Download **nhl-over-reports** from the run summary. The scheduled workflow runs at 10:30 a.m., noon, and 6:00 p.m. Eastern. Main-branch daily forecasts with games are saved in `archive/` and graded on subsequent runs.
 
 ## Run locally
 
@@ -45,3 +45,6 @@ The October 30–December 10 replay matched all 592 NHL boxscore starter slots, 
 | Over 6.5 Brier | 0.253128 | 0.253236 |
 
 The shrunk version did not beat the baseline on any required metric. Its goals and side probabilities are retained in the reports for comparison, without setting the published tiers.
+
+
+At or after the published start time, each game stays on the board with its last pregame projection, prices and decisions. The daily parlay and [aggregator feed](results/latest_picks.json) include upcoming TOP PLAY and PLAY sides only. The feed is an array ordered by descending consensus, with ISO 8601 Eastern timestamps, signed American prices, and percentages on a 0–100 scale. Consumers should check the Eastern date and require current time before start_time_et, including between refreshes. An empty array means no eligible picks.

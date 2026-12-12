@@ -4,5 +4,6 @@ Started December 11, 2026. Each game uses its first published, fully priced main
 
 | Date (ET) | TOP PLAY | PLAY | All picks | Win rate | Parlay |
 |---|---:|---:|---:|---:|---|
+| [2026-12-12](2026-12-12.md) | — | — | — | — | PENDING |
 | [2026-12-11](2026-12-11.md) | 1–0 | 1–0 | 2–0 | 100.0% | HIT |
 | **Total** | 1–0 | 1–0 | 2–0 | 100.0% | 1–0 |

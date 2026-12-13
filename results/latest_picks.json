@@ -1,20 +1,11 @@
 [
   {
     "sport": "NHL",
-    "matchup": "FLA @ DET",
-    "start_time_et": "2026-12-12T19:00:00-05:00",
-    "side": "Over 5.5",
-    "fanduel_odds": -132,
-    "three_way_win_pct": 55.110875,
-    "decision": "PLAY"
-  },
-  {
-    "sport": "NHL",
-    "matchup": "VGK @ TOR",
-    "start_time_et": "2026-12-12T19:00:00-05:00",
+    "matchup": "CBJ @ NYR",
+    "start_time_et": "2026-12-13T18:00:00-05:00",
     "side": "Under 6.5",
-    "fanduel_odds": -128,
-    "three_way_win_pct": 54.511074,
+    "fanduel_odds": -134,
+    "three_way_win_pct": 54.479525,
     "decision": "PLAY"
   }
 ]

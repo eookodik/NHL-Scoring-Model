@@ -4,9 +4,9 @@
     "matchup": "BUF @ OTT",
     "start_time_et": "2026-12-14T14:00:00-05:00",
     "side": "Under 6.5",
-    "fanduel_odds": -130,
-    "three_way_win_pct": 55.612774,
-    "decision": "TOP PLAY"
+    "fanduel_odds": -124,
+    "three_way_win_pct": 55.277346,
+    "decision": "PLAY"
   },
   {
     "sport": "NHL",
@@ -15,15 +15,6 @@
     "side": "Under 6.5",
     "fanduel_odds": -128,
     "three_way_win_pct": 55.174995,
-    "decision": "PLAY"
-  },
-  {
-    "sport": "NHL",
-    "matchup": "FLA @ PHI",
-    "start_time_et": "2026-12-14T19:00:00-05:00",
-    "side": "Over 5.5",
-    "fanduel_odds": -128,
-    "three_way_win_pct": 54.085725,
     "decision": "PLAY"
   }
 ]

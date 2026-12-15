@@ -6,7 +6,7 @@ Python model for regular-season NHL game totals. It generates independent scorin
 
 ## Run on GitHub
 
-Open **Actions → NHL Over Model → Run workflow**. Choose **backtest** for a historical report or **daily** for the upcoming slate and grades of archived forecasts. Dates are Eastern time. Backtest defaults to October 7, 2025 through yesterday. Daily defaults to today's remaining games. Download **nhl-over-reports** from the run summary. The scheduled workflow runs at 10:30 a.m., noon, and 6:00 p.m. Eastern. Main-branch daily forecasts with games are saved in `archive/` and graded on subsequent runs.
+Open **Actions → NHL Over Model → Run workflow**. Choose **backtest** for a historical report or **daily** for the upcoming slate and grades of archived forecasts. Dates are Eastern time. Backtest defaults to October 7, 2025 through yesterday. Daily defaults to today's remaining games. Download **nhl-over-reports** from the run summary. The scheduled workflow runs at 10:30 a.m., noon, 6:00 p.m., and 6:30 p.m. Eastern. Main-branch daily forecasts with games are saved in `archive/` and graded on subsequent runs.
 
 ## Run locally
 

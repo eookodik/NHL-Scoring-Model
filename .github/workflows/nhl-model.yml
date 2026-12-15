@@ -29,6 +29,8 @@ on:
       timezone: America/New_York
     - cron: '0 18 * * *'
       timezone: America/New_York
+    - cron: '30 18 * * *'
+      timezone: America/New_York
 
 permissions:
   contents: write

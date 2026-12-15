@@ -13,7 +13,7 @@ When the user types **NHL picks**, open this repository (`eookodik/NHL-Scoring-M
 
 ## Publishing and parlay
 
-The NHL Over Model GitHub Actions workflow runs at **10:30 a.m., noon, and 6:00 p.m. Eastern**. Each daily run publishes that Eastern date’s full board to [results/README.md](results/README.md). The report includes the timestamp and the FanDuel prices fetched through The Odds API using the `ODDS_API_KEY` secret.
+The NHL Over Model GitHub Actions workflow runs at **10:30 a.m., noon, 6:00 p.m., and 6:30 p.m. Eastern**. Each daily run publishes that Eastern date’s full board to [results/README.md](results/README.md). The report includes the timestamp and the FanDuel prices fetched through The Odds API using the `ODDS_API_KEY` secret.
 
 Select up to three `TOP PLAY` or `PLAY` legs from distinct matchups, ordered by highest 3-Way Win % first. Convert each posted leg price to decimal odds, multiply them, convert the result to American odds, and use the reciprocal of the decimal total as the implied win probability. These are calculated from the leg prices. FanDuel may display a different parlay price.
 

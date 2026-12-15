@@ -1,11 +1,29 @@
 [
   {
     "sport": "NHL",
-    "matchup": "EDM @ MTL",
-    "start_time_et": "2026-12-14T19:30:00-05:00",
+    "matchup": "TBL @ PIT",
+    "start_time_et": "2026-12-15T19:00:00-05:00",
     "side": "Over 5.5",
-    "fanduel_odds": -120,
-    "three_way_win_pct": 54.012732,
+    "fanduel_odds": -124,
+    "three_way_win_pct": 55.832613,
+    "decision": "TOP PLAY"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "TOR @ MIN",
+    "start_time_et": "2026-12-15T20:00:00-05:00",
+    "side": "Over 5.5",
+    "fanduel_odds": -134,
+    "three_way_win_pct": 54.505122,
+    "decision": "PLAY"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "CAR @ CBJ",
+    "start_time_et": "2026-12-15T19:00:00-05:00",
+    "side": "Under 6.5",
+    "fanduel_odds": -128,
+    "three_way_win_pct": 54.20689,
     "decision": "PLAY"
   }
 ]

@@ -1,11 +1,20 @@
 [
   {
     "sport": "NHL",
+    "matchup": "LAK @ DET",
+    "start_time_et": "2026-12-15T19:30:00-05:00",
+    "side": "Under 6.5",
+    "fanduel_odds": -134,
+    "three_way_win_pct": 57.134966,
+    "decision": "TOP PLAY"
+  },
+  {
+    "sport": "NHL",
     "matchup": "TBL @ PIT",
     "start_time_et": "2026-12-15T19:00:00-05:00",
     "side": "Over 5.5",
-    "fanduel_odds": -124,
-    "three_way_win_pct": 55.832613,
+    "fanduel_odds": -122,
+    "three_way_win_pct": 55.689311,
     "decision": "TOP PLAY"
   },
   {
@@ -22,8 +31,8 @@
     "matchup": "CAR @ CBJ",
     "start_time_et": "2026-12-15T19:00:00-05:00",
     "side": "Under 6.5",
-    "fanduel_odds": -128,
-    "three_way_win_pct": 54.20689,
+    "fanduel_odds": -132,
+    "three_way_win_pct": 54.478627,
     "decision": "PLAY"
   }
 ]

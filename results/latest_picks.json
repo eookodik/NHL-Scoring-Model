@@ -1,20 +1,11 @@
 [
   {
     "sport": "NHL",
-    "matchup": "BUF @ OTT",
-    "start_time_et": "2026-12-14T14:00:00-05:00",
-    "side": "Under 6.5",
-    "fanduel_odds": -124,
-    "three_way_win_pct": 55.277346,
-    "decision": "PLAY"
-  },
-  {
-    "sport": "NHL",
     "matchup": "EDM @ MTL",
     "start_time_et": "2026-12-14T19:30:00-05:00",
-    "side": "Under 6.5",
-    "fanduel_odds": -128,
-    "three_way_win_pct": 55.174995,
+    "side": "Over 5.5",
+    "fanduel_odds": -120,
+    "three_way_win_pct": 54.012732,
     "decision": "PLAY"
   }
 ]

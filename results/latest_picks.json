@@ -10,29 +10,20 @@
   },
   {
     "sport": "NHL",
-    "matchup": "TBL @ PIT",
-    "start_time_et": "2026-12-15T19:00:00-05:00",
+    "matchup": "WSH @ DAL",
+    "start_time_et": "2026-12-15T21:30:00-05:00",
     "side": "Over 5.5",
-    "fanduel_odds": -122,
-    "three_way_win_pct": 55.689311,
-    "decision": "TOP PLAY"
+    "fanduel_odds": -118,
+    "three_way_win_pct": 55.259859,
+    "decision": "PLAY"
   },
   {
     "sport": "NHL",
     "matchup": "TOR @ MIN",
     "start_time_et": "2026-12-15T20:00:00-05:00",
     "side": "Over 5.5",
-    "fanduel_odds": -134,
-    "three_way_win_pct": 54.505122,
-    "decision": "PLAY"
-  },
-  {
-    "sport": "NHL",
-    "matchup": "CAR @ CBJ",
-    "start_time_et": "2026-12-15T19:00:00-05:00",
-    "side": "Under 6.5",
-    "fanduel_odds": -132,
-    "three_way_win_pct": 54.478627,
+    "fanduel_odds": -130,
+    "three_way_win_pct": 54.237901,
     "decision": "PLAY"
   }
 ]

@@ -1,15 +1,6 @@
 [
   {
     "sport": "NHL",
-    "matchup": "LAK @ DET",
-    "start_time_et": "2026-12-15T19:30:00-05:00",
-    "side": "Under 6.5",
-    "fanduel_odds": -134,
-    "three_way_win_pct": 57.134966,
-    "decision": "TOP PLAY"
-  },
-  {
-    "sport": "NHL",
     "matchup": "WSH @ DAL",
     "start_time_et": "2026-12-15T21:30:00-05:00",
     "side": "Over 5.5",

@@ -1,20 +1,11 @@
 [
   {
     "sport": "NHL",
-    "matchup": "WSH @ DAL",
-    "start_time_et": "2026-12-15T21:30:00-05:00",
+    "matchup": "NYR @ PHI",
+    "start_time_et": "2026-12-16T19:30:00-05:00",
     "side": "Over 5.5",
-    "fanduel_odds": -118,
-    "three_way_win_pct": 55.259859,
-    "decision": "PLAY"
-  },
-  {
-    "sport": "NHL",
-    "matchup": "TOR @ MIN",
-    "start_time_et": "2026-12-15T20:00:00-05:00",
-    "side": "Over 5.5",
-    "fanduel_odds": -130,
-    "three_way_win_pct": 54.237901,
+    "fanduel_odds": -134,
+    "three_way_win_pct": 55.140573,
     "decision": "PLAY"
   }
 ]

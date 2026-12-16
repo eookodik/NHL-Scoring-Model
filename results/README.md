@@ -1,43 +1,24 @@
-# NHL V2.4 picks — 2026-12-15
+# NHL V2.4 picks — 2026-12-16
 
-Last updated **2026-12-15 07:31 PM EST**
+Last updated **2026-12-16 11:02 AM EST**
 
 Source: FanDuel main totals via The Odds API. Pregame snapshot.
 
-Standard FanDuel main lines available for **5 of 5** upcoming games. Locked games: **6**.
+Standard FanDuel main lines available for **4 of 4** upcoming games. Locked games: **0**.
 
 [Upcoming picks JSON](latest_picks.json)
 
 | Start ET | Matchup | Projected goals | Side | FanDuel odds | Simple baseline % | Matchup model % | Market Win % | 3-Way Win % | Decision |
 |---|---|---:|---|---:|---:|---:|---:|---:|---|
-| 7:00 PM (locked) | FLA @ BOS | 6.57 | Over 6.5 | +110 | 45.31% | 50.90% | 45.40% | 47.20% | PASS |
-| 7:00 PM (locked) | FLA @ BOS | 6.57 | Under 6.5 | -134 | 54.69% | 49.10% | 54.60% | 52.80% | PASS |
-| 7:00 PM (locked) | CGY @ BUF | 6.45 | Over 6.5 | +100 | 45.31% | 49.02% | 47.64% | 47.32% | PASS |
-| 7:00 PM (locked) | CGY @ BUF | 6.45 | Under 6.5 | -122 | 54.69% | 50.98% | 52.36% | 52.68% | PASS |
-| 7:00 PM (locked) | NYR @ NJD | 6.40 | Over 6.5 | -104 | 45.31% | 47.96% | 48.50% | 47.26% | PASS |
-| 7:00 PM (locked) | NYR @ NJD | 6.40 | Under 6.5 | -118 | 54.69% | 52.04% | 51.50% | 52.74% | PASS |
-| 7:00 PM (locked) | TBL @ PIT | 6.34 | Over 5.5 | -122 | 56.36% | 58.35% | 52.36% | 55.69% | TOP PLAY |
-| 7:00 PM (locked) | TBL @ PIT | 6.34 | Under 5.5 | +100 | 43.64% | 41.65% | 47.64% | 44.31% | PASS |
-| 7:00 PM (locked) | CAR @ CBJ | 6.29 | Over 6.5 | +108 | 45.31% | 45.45% | 45.80% | 45.52% | PASS |
-| 7:00 PM (locked) | CAR @ CBJ | 6.29 | Under 6.5 | -132 | 54.69% | 54.55% | 54.20% | 54.48% | PLAY |
-| 7:30 PM (locked) | LAK @ DET | 5.77 | Over 6.5 | +110 | 45.31% | 37.88% | 45.40% | 42.87% | PASS |
-| 7:30 PM (locked) | LAK @ DET | 5.77 | Under 6.5 | -134 | 54.69% | 62.12% | 54.60% | 57.13% | TOP PLAY |
-| 8:00 PM | WPG @ STL | 6.54 | Over 6.5 | +100 | 45.31% | 50.33% | 47.64% | 47.76% | PASS |
-| 8:00 PM | WPG @ STL | 6.54 | Under 6.5 | -122 | 54.69% | 49.67% | 52.36% | 52.24% | PASS |
-| 8:00 PM | SEA @ NSH | 6.25 | Over 6.5 | -110 | 45.31% | 45.68% | 50.00% | 47.00% | PASS |
-| 8:00 PM | SEA @ NSH | 6.25 | Under 6.5 | -110 | 54.69% | 54.32% | 50.00% | 53.00% | PASS |
-| 8:00 PM | TOR @ MIN | 5.98 | Over 5.5 | -130 | 56.36% | 52.56% | 53.80% | 54.24% | PLAY |
-| 8:00 PM | TOR @ MIN | 5.98 | Under 5.5 | +106 | 43.64% | 47.44% | 46.20% | 45.76% | PASS |
-| 9:00 PM | NYI @ UTA | 6.41 | Over 6.5 | +104 | 45.31% | 48.33% | 46.61% | 46.75% | PASS |
-| 9:00 PM | NYI @ UTA | 6.41 | Under 6.5 | -128 | 54.69% | 51.67% | 53.39% | 53.25% | PASS |
-| 9:30 PM | WSH @ DAL | 6.32 | Over 5.5 | -118 | 56.36% | 57.93% | 51.50% | 55.26% | PLAY |
-| 9:30 PM | WSH @ DAL | 6.32 | Under 5.5 | -104 | 43.64% | 42.07% | 48.50% | 44.74% | PASS |
+| 7:30 PM | NYR @ PHI | 6.11 | Over 5.5 | -134 | 56.32% | 54.51% | 54.60% | 55.14% | PLAY |
+| 7:30 PM | NYR @ PHI | 6.11 | Under 5.5 | +110 | 43.68% | 45.49% | 45.40% | 44.86% | PASS |
+| 9:00 PM | NYI @ COL | 6.30 | Over 6.5 | +104 | 45.27% | 46.37% | 46.61% | 46.08% | PASS |
+| 9:00 PM | NYI @ COL | 6.30 | Under 6.5 | -128 | 54.73% | 53.63% | 53.39% | 53.92% | PASS |
+| 9:00 PM | VAN @ ANA | 6.69 | Over 6.5 | -150 | 45.27% | 52.67% | 57.12% | 51.68% | PASS |
+| 9:00 PM | VAN @ ANA | 6.69 | Under 6.5 | +122 | 54.73% | 47.33% | 42.88% | 48.32% | PASS |
+| 10:00 PM | SJS @ VGK | 6.66 | Over 6.5 | -128 | 45.27% | 52.23% | 53.39% | 50.29% | PASS |
+| 10:00 PM | SJS @ VGK | 6.66 | Under 6.5 | +104 | 54.73% | 47.77% | 46.61% | 49.71% | PASS |
 
 ## Suggested Daily Parlay
 
-- **WSH @ DAL Over 5.5 (-118)** · PLAY · 55.26% three-way
-- **TOR @ MIN Over 5.5 (-130)** · PLAY · 54.24% three-way
-
-**Estimated combined odds +227 · 30.59% implied win probability**
-
-Calculated from the posted individual leg prices. The FanDuel bet slip may quote a different price.
+No parlay today — fewer than 2 qualifying plays.

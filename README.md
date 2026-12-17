@@ -12,6 +12,10 @@ Open **Actions → NHL Over Model → Run workflow**. Choose **backtest** for a 
 
 Install with `python -m pip install -r requirements.txt`. Run `python model.py backtest --start 2025-10-07 --end 2025-10-31` or `python model.py daily`. Reports include an Excel workbook and CSVs. Use separate output directories for separate runs. Source: NHL public web schedule endpoint. NHL can revise historical records. Backtests reconstruct pregame inputs from older game dates and do not have archival timestamps for source revisions.
 
+## Performance grading
+
+The [performance report](results/NHL_PERFORMANCE.md) and [settled ledger](data/nhl_settled_log.csv) are rebuilt daily at 8:20 a.m. Eastern by the Grade NHL picks workflow, or manually with `python grade_nhl.py`. Full Git history and network access to ESPN are required. The latest pregame decision for each date and matchup supersedes earlier decisions, including when it changes to PASS; hypothetical lines are excluded. The ledger includes pending games and combines model versions, unlike the separate first-publication V2.4 live record. Win rates exclude pushes and pending games; the seven-day period ends yesterday, and the season begins July 1.
+
 ## Model and validation
 
 V2.4 uses the public MoneyPuck.com team game-by-game CSV (`situation=all`) and NHL API scores. Each team's current-season xGF and xGA per game are blended 70% with 30% NHL GF and GA per game. Venue-specific rates scale the scoring indexes to regulation goals inclusive of empty-net scoring. The full-game distribution adds one overtime/shootout settlement goal when the sampled regulation score is tied and zero otherwise. Historical team rates use completed games dated at least two days before puck drop.

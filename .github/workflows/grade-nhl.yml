@@ -1,0 +1,55 @@
+name: Grade NHL picks
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 8:20 a.m. Eastern: 13:20 UTC in EST, 12:20 UTC in EDT.
+    - cron: '20 13 * * *'
+    - cron: '20 12 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: grade-nhl-main
+  cancel-in-progress: false
+
+jobs:
+  grade:
+    if: github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check Eastern schedule
+        id: schedule
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          offset=$(TZ=America/New_York date +%z)
+          if [[ "$EVENT" != schedule || ( "$SCHEDULE" == '20 13 * * *' && "$offset" == -0500 ) || ( "$SCHEDULE" == '20 12 * * *' && "$offset" == -0400 ) ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.schedule.outputs.run == 'true'
+        with:
+          fetch-depth: 0
+          ref: main
+      - uses: actions/setup-python@v5
+        if: steps.schedule.outputs.run == 'true'
+        with:
+          python-version: '3.12'
+      - name: Grade and publish results
+        if: steps.schedule.outputs.run == 'true'
+        run: |
+          python grade_nhl.py
+          git add data/nhl_settled_log.csv results/NHL_PERFORMANCE.md
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update NHL performance ledger"
+          for attempt in 1 2 3; do
+            git pull --rebase origin main
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1

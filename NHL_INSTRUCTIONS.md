@@ -1,15 +1,17 @@
-# NHL V2.4 instructions
+# NHL V2.5 instructions
 
 When the user types **NHL picks**, open this repository (`eookodik/NHL-Scoring-Model`), read this file, and read [today’s published picks and parlay](results/README.md) from the default branch. Check that the slate date matches today in `America/New_York`. Report the last-updated time, the full table with each matchup’s Over and Under together, the decisions, and the Suggested Daily Parlay. If the report is missing or dated earlier, say that today's report is unavailable. The lookup is read-only.
 
 ## Forecast and decision rules
 
-- Use the frozen V2.4 no-goalie projection math, weights, and probability formulas. The 296-game replay benchmark is **1.945 goals MAE**. The goalie-adjusted forecast is a comparison.
-- Grade FanDuel standard main game totals of **5.5 and 6.5**. Display each game’s Over and Under side together.
+- Use the V2.5 primary from December 18, 2026: 50% score baseline, 30% recency-weighted 5v5 xGF/60, 10% MoneyPuck-defined 5v5 HDCF/60, and 10% PP%/PK% mismatch, with a 10-game half-life. Apply the capped GSAx adjustment only for NHL-confirmed starters. This starting blend is unvalidated; the V2.4 replay benchmark does not apply.
+- Grade FanDuel standard main game totals of **5.5, 6.0, and 6.5**. Display each game’s Over and Under side together.
 - `Market Win %` is the no-vig probability. Convert both American prices to implied probabilities, then divide each by their sum. `3-Way Win %` is the equal-weight average of the simple baseline, matchup model, and Market Win %.
 - `TOP PLAY` requires all three signals strictly above 50% and an unrounded 3-Way Win % of at least **55.5%**.
 - `PLAY` requires the same agreement and a 3-Way Win % of at least **54.0%** and below **55.5%**.
 - `PASS` applies below 54.0% or when any signal is at or below 50% or unavailable.
+- A pregame main-total drop of at least 0.5 goals forces every Over to `PASS — Anti-Steam Drop`, independent of price. Once triggered from observed timestamped line history, the veto persists for that game. Unders keep their existing decision rules.
+- Missing required underlying metrics force `PASS — Metrics Unavailable`; never treat incomplete coverage as the full blend.
 
 ## Publishing and parlay
 
@@ -23,7 +25,7 @@ With fewer than two qualifying games, show this exact line.
 
 ## Results
 
-For results, open the [V2.4 live record](tracking/v2.4/README.md) and the requested Eastern date. Show both sides of each game together with the original decision and HIT or MISS. Count only TOP PLAY and PLAY toward the official record. Track the first qualifying daily parlay separately. Use the first fully priced published board for each game starting December 11, 2026. Keep replay results and previous model versions separate. Give future rule changes their own dated records.
+For historical V2.4 results, open the [V2.4 live record](tracking/v2.4/README.md) and the requested Eastern date. Its first-publication rule and original decisions remain unchanged. V2.5 starts December 18, 2026; do not combine it into that record. The [performance report](results/NHL_PERFORMANCE.md) and detailed ledger combine versions using the final pregame decision, so label them accordingly. Keep replay results and previous model versions separate.
 
 
 At or after the published start time, each game stays on the board with its last pregame projection, prices and decisions. The daily parlay and [aggregator feed](results/latest_picks.json) include upcoming TOP PLAY and PLAY sides only. The feed is an array ordered by descending consensus, with ISO 8601 Eastern timestamps, signed American prices, and percentages on a 0–100 scale. Consumers should check the Eastern date and require current time before start_time_et, including between refreshes. An empty array means no eligible picks.

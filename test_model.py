@@ -1,0 +1,192 @@
+import csv
+from datetime import date, datetime, timedelta, timezone
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import model
+import nhl_inputs
+
+
+class AntiSteamTests(unittest.TestCase):
+    def row(self, line=5.5, quoted="2026-12-18T22:00:00+00:00", **changes):
+        return {
+            "game_id": 2026020560, "date": "2026-12-18", "away": "LAK", "home": "NJD",
+            "start_et": "2026-12-18T19:00:00-05:00", "forecast_at_utc": quoted,
+            "line": line, "market": "fanduel_main", "quoted_at_utc": quoted, "quote_source": "test",
+            "over_american": -150, "under_american": 130,
+            "p_over": .8, "p_under": .2, "p_push": 0.,
+            "baseline_p_over": .7, "baseline_p_under": .3, "baseline_p_push": 0.,
+            "projected_total": 7., **changes,
+        }
+
+    def check(self, current, previous):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            with (path / "earlier.csv").open("w", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=previous[0])
+                writer.writeheader()
+                writer.writerows(previous)
+            model.add_line_movement([current], path)
+        model.add_market_checks(current)
+        return current
+
+    def test_half_goal_drops_veto_overs_regardless_of_price(self):
+        for opening, closing in ((6.5, 6.), (6., 5.5), (6.5, 5.5)):
+            for price in (-140, -150):
+                with self.subTest(opening=opening, closing=closing, price=price):
+                    row = self.check(self.row(closing, over_american=price),
+                                     [self.row(opening, "2026-12-18T17:00:00+00:00")])
+                    self.assertEqual(row["over_tier"], model.ANTI_STEAM_PASS)
+                    self.assertEqual(row["under_tier"], "PASS")
+                    self.assertEqual(row["pregame_peak_total"], opening)
+
+    def test_no_drop_and_unavailable_history_do_not_veto(self):
+        for earlier in (5.5, 5.75):
+            row = self.check(self.row(), [self.row(earlier, "2026-12-18T17:00:00+00:00")])
+            self.assertEqual(row["over_tier"], "TOP PLAY")
+        with tempfile.TemporaryDirectory() as folder:
+            row = self.row()
+            model.add_line_movement([row], Path(folder))
+        self.assertEqual(row["line_history_status"], "FIRST_OBSERVATION")
+        self.assertFalse(row["anti_steam_drop"])
+
+    def test_future_post_start_and_hypothetical_quotes_excluded(self):
+        for previous in (
+                self.row(6.5, "2026-12-18T23:00:00+00:00"),
+                self.row(6.5, forecast_at_utc="2026-12-19T00:00:00+00:00"),
+                self.row(6.5, "2026-12-18T17:00:00+00:00", market="hypothetical")):
+            row = self.check(self.row(), [previous])
+            self.assertFalse(row["anti_steam_drop"])
+
+    def test_veto_survives_rebound_and_leaves_under_play_unchanged(self):
+        earlier = [self.row(6.5, "2026-12-18T17:00:00+00:00"),
+                   self.row(6., "2026-12-18T20:00:00+00:00")]
+        row = self.check(self.row(6.5, p_over=.2, p_under=.8, baseline_p_over=.3,
+                                  baseline_p_under=.7, over_american=130, under_american=-150), earlier)
+        self.assertEqual(row["over_tier"], model.ANTI_STEAM_PASS)
+        self.assertEqual(row["under_tier"], "TOP PLAY")
+
+    def test_veto_propagates_to_published_feed_and_paper_log(self):
+        import nhl_automation
+
+        row = self.check(self.row(), [self.row(6., "2026-12-18T17:00:00+00:00")])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            model.publish_daily_picks(path / "README.md", [row], date(2026, 12, 18),
+                                      datetime(2026, 12, 18, 22, 1, tzinfo=timezone.utc), 1, path)
+            self.assertIn(model.ANTI_STEAM_PASS, (path / "README.md").read_text())
+            self.assertEqual(json.loads((path / "latest_picks.json").read_text()), [])
+            nhl_automation.update_paper(path / "paper.csv", [row], {})
+            with (path / "paper.csv").open() as stream:
+                self.assertEqual(next(csv.DictReader(stream))["tier"], model.ANTI_STEAM_PASS)
+
+
+class UnderlyingMetricsTests(unittest.TestCase):
+    def test_recency_weighting_uses_5v5_exposure_and_pp_opportunities(self):
+        old = (1, 2, 3, 4, 1800, 1, 4, 1, 5)
+        recent = (3, 2, 5, 4, 3600, 2, 5, 2, 4)
+        result = nhl_inputs.weighted_metrics([old, recent])
+        weight = 2 ** (-1 / 10)
+        self.assertAlmostEqual(result["xgf60"], 3600 * (weight + 3) / (1800 * weight + 3600))
+        self.assertAlmostEqual(result["hdcf60"], 3600 * (3 * weight + 5) / (1800 * weight + 3600))
+        self.assertAlmostEqual(result["pp_pct"], (weight + 2) / (4 * weight + 5))
+        self.assertAlmostEqual(result["pk_pct"], 1 - (weight + 2) / (5 * weight + 4))
+
+    def test_each_metric_contributes_at_approved_weight(self):
+        metrics = {"xgf60": 2., "xga60": 2., "hdcf60": 4., "hdca60": 4.,
+                   "pp_pct": .2, "pk_pct": .8, "pp_opportunities": 3., "pk_opportunities": 3.}
+        base, _ = nhl_inputs.metric_scoring_rates((3., 3.), metrics, metrics, metrics, (3., 3.))
+        self.assertAlmostEqual(base[0], 3.)
+        for key, value, weight in (("xgf60", 4., .3), ("hdcf60", 8., .1), ("pp_pct", .4, .1)):
+            with self.subTest(metric=key):
+                changed, _ = nhl_inputs.metric_scoring_rates(
+                    (3., 3.), dict(metrics, **{key: value}), metrics, metrics, (3., 3.))
+                self.assertAlmostEqual(changed[0] - base[0], 3. * weight)
+        changed, _ = nhl_inputs.metric_scoring_rates((5., 3.), metrics, metrics, metrics, (3., 3.))
+        self.assertAlmostEqual(changed[0] - base[0], 1.)
+        changed, _ = nhl_inputs.metric_scoring_rates(
+            (3., 3.), metrics, dict(metrics, pk_pct=.6), metrics, (3., 3.))
+        self.assertAlmostEqual(changed[0] - base[0], .3)
+
+    def fixture(self):
+        start = date(2026, 7, 1)
+        games, metrics = [], {}
+        for offset in range(104):
+            day = start + timedelta(days=offset)
+            game = {"id": 2026020000 + offset, "date": day.isoformat(),
+                    "startTimeUTC": day.isoformat() + "T23:00:00+00:00",
+                    "gameState": "FINAL", "gameOutcome": {"lastPeriodType": "REG"},
+                    "awayTeam": {"id": 1, "abbrev": "LAK", "score": 3},
+                    "homeTeam": {"id": 2, "abbrev": "NJD", "score": 2}}
+            games.append(game)
+            metrics[game["id"]] = {side: (2, 2, 4, 4, 3000, 1, 4, 1, 4) for side in (1, 2)}
+        game = dict(games[-1], gameState="FUT")
+        games[-1] = game
+        return games, metrics
+
+    def test_forecast_uses_metrics_and_only_confirmed_goalie_in_primary(self):
+        games, metrics = self.fixture()
+        target = games[-1]
+        day = date.fromisoformat(target["date"])
+        observed = datetime.combine(day, datetime.min.time(), timezone.utc)
+
+        def forecast(status, data=metrics):
+            choices = {(target["id"], "homeTeam"): (99, "Goalie", .15, status)}
+            return model.forecast(games, day, day, {}, observed, ({}, {}, choices, data))[0]
+
+        projected = forecast("PROJECTED_STARTER")
+        confirmed = forecast("NHL_CONFIRMED")
+        self.assertEqual(confirmed["version"], "v2.5")
+        self.assertEqual(confirmed["metrics_status"], "READY")
+        self.assertAlmostEqual(projected["away_reg_goals"] - confirmed["away_reg_goals"], .15)
+        self.assertEqual(projected["home_confirmed_goalie_adjustment"], 0.)
+        self.assertEqual(confirmed["home_confirmed_goalie_adjustment"], .15)
+        changed = dict(metrics)
+        for game in games[-2:]:
+            changed[game["id"]] = {side: (100, 100, 100, 100, 30, 10, 10, 10, 10) for side in (1, 2)}
+        self.assertEqual(forecast("NHL_CONFIRMED", changed)["projected_total"], confirmed["projected_total"])
+
+    def test_missing_metrics_cannot_produce_a_play(self):
+        games, _ = self.fixture()
+        target = games[-1]
+        day = date.fromisoformat(target["date"])
+        quoted = datetime.combine(day, datetime.min.time(), timezone.utc)
+        quotes = {str(target["id"]): [(5.5, "fanduel_main", -150, quoted.isoformat(), "test", 130)]}
+        rows = model.forecast(games, day, day, quotes, quoted + timedelta(minutes=1), ({}, {}, {}, {}))
+        row = next(r for r in rows if r["market"] == "fanduel_main")
+        model.add_market_checks(row)
+        self.assertEqual(row["over_tier"], "PASS — Metrics Unavailable")
+        self.assertEqual(row["under_tier"], "PASS — Metrics Unavailable")
+
+    def test_powerplay_counts_join_opponent_penalty_kill(self):
+        game = {"id": 1, "awayTeam": {"id": 10}, "homeTeam": {"id": 20}}
+        data = {"data": [{"gameId": 1, "teamId": 10, "powerPlayGoalsFor": 1, "ppOpportunities": 3},
+                         {"gameId": 1, "teamId": 20, "powerPlayGoalsFor": 0, "ppOpportunities": 2}],
+                "total": 2}
+        with patch.object(nhl_inputs, "fetch", return_value=json.dumps(data).encode()):
+            pp = nhl_inputs.load_powerplays({1})
+        five = {1: {"AWAY": (2, 3, 4, 5, 3000), "HOME": (3, 2, 5, 4, 3000)}}
+        joined = nhl_inputs.underlying_games([game], five, pp)
+        self.assertEqual(joined[1][10][-4:], (1, 3, 0, 2))
+        self.assertEqual(joined[1][20][-4:], (0, 2, 1, 3))
+
+    def test_team_feed_selects_5v5_counts_without_all_situations_contamination(self):
+        data = """gameId,situation,home_or_away,xGoalsFor,xGoalsAgainst,highDangerShotsFor,highDangerShotsAgainst,iceTime
+1,all,AWAY,4,3,10,9,3600
+1,5on5,AWAY,2,1,6,5,2800
+1,5on4,AWAY,2,2,4,4,800
+2,5on5,HOME,9,9,9,9,2800
+"""
+        with patch.object(nhl_inputs, "urlopen", return_value=io.BytesIO(data.encode())):
+            all_situations, five = nhl_inputs.load_team_data({1})
+        self.assertEqual(all_situations[1]["AWAY"], (4, 3))
+        self.assertEqual(five[1]["AWAY"], (2, 1, 6, 5, 2800))
+        self.assertNotIn(2, five)
+
+
+if __name__ == "__main__":
+    unittest.main()

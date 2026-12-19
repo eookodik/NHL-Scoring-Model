@@ -25,6 +25,7 @@ PRIOR_GAMES = 12
 LINES = (4.5, 5, 5.5, 6, 6.5, 7, 7.5)
 STANDARD_MAIN_LINES = (5.5, 6.0, 6.5)
 ANTI_STEAM_PASS = "PASS — Anti-Steam Drop"
+NON_TARGET_PASS = "PASS — NON_TARGET_TOTAL"
 PLAY_MIN_WIN = 0.54
 OVER_55_MIN_WIN = 0.53
 TOP_PLAY_MIN_WIN = 0.555
@@ -456,12 +457,14 @@ def add_market_checks(row):
             three_way = sum(signals) / len(signals)
             row[f"{side}_market_win_probability"] = market_win
             row[f"{side}_three_way_win_probability"] = three_way
-            minimum = (OVER_55_MIN_WIN if row.get("version") == PRIMARY_VERSION
-                       and side == "over" and float(row["line"]) == 5.5 else PLAY_MIN_WIN)
-            row[f"{side}_tier"] = win_tier(signals, three_way, minimum)
+            row[f"{side}_tier"] = win_tier(signals, three_way, OVER_55_MIN_WIN)
     if row.get("anti_steam_drop") is True:
         row["over_tier"] = ANTI_STEAM_PASS
         row["over_parlay_flag"] = "ANTI-STEAM DROP"
+    if standard:
+        for side in ("over", "under"):
+            if side != "over" or float(row["line"]) != 5.5:
+                row[f"{side}_tier"] = NON_TARGET_PASS
 
 
 def market_board(rows, sides=("over", "under")):
@@ -766,7 +769,8 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
                      percent(game[f"baseline_p_{side}"]), percent(game[f"p_{side}"]),
                      percent(game.get(f"{side}_market_win_probability")), percent(three_way), tier)
             page.append("| " + " | ".join(cells) + " |")
-            if not locked and tier in {"TOP PLAY", "PLAY"} and three_way is not None and price_text != "—":
+            if (not locked and side == "over" and float(game["line"]) == 5.5
+                    and tier in {"TOP PLAY", "PLAY"} and three_way is not None and price_text != "—"):
                 candidates.append((three_way, game["game_id"], matchup, pick, tier, int(price)))
 
                 picks.append({

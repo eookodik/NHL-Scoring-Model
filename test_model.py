@@ -42,8 +42,9 @@ class AntiSteamTests(unittest.TestCase):
                 with self.subTest(opening=opening, closing=closing, price=price):
                     row = self.check(self.row(closing, over_american=price),
                                      [self.row(opening, "2026-12-18T17:00:00+00:00")])
-                    self.assertEqual(row["over_tier"], model.ANTI_STEAM_PASS)
-                    self.assertEqual(row["under_tier"], "PASS")
+                    self.assertEqual(row["over_tier"],
+                                     model.ANTI_STEAM_PASS if closing == 5.5 else model.NON_TARGET_PASS)
+                    self.assertEqual(row["under_tier"], model.NON_TARGET_PASS)
                     self.assertEqual(row["pregame_peak_total"], opening)
 
     def test_no_drop_and_unavailable_history_do_not_veto(self):
@@ -64,13 +65,14 @@ class AntiSteamTests(unittest.TestCase):
             row = self.check(self.row(), [previous])
             self.assertFalse(row["anti_steam_drop"])
 
-    def test_veto_survives_rebound_and_leaves_under_play_unchanged(self):
+    def test_veto_survives_rebound_but_non_target_decisions_take_precedence(self):
         earlier = [self.row(6.5, "2026-12-18T17:00:00+00:00"),
                    self.row(6., "2026-12-18T20:00:00+00:00")]
         row = self.check(self.row(6.5, p_over=.2, p_under=.8, baseline_p_over=.3,
                                   baseline_p_under=.7, over_american=130, under_american=-150), earlier)
-        self.assertEqual(row["over_tier"], model.ANTI_STEAM_PASS)
-        self.assertEqual(row["under_tier"], "TOP PLAY")
+        self.assertTrue(row["anti_steam_drop"])
+        self.assertEqual(row["over_tier"], model.NON_TARGET_PASS)
+        self.assertEqual(row["under_tier"], model.NON_TARGET_PASS)
 
     def test_veto_propagates_to_published_feed_and_paper_log(self):
         import nhl_automation
@@ -199,17 +201,61 @@ class UnderlyingMetricsTests(unittest.TestCase):
             self.assertIn("HOME_PP_PK_UNAVAILABLE", report)
             self.assertEqual(len(json.loads((path / "latest_picks.json").read_text())), 2)
 
-    def test_lower_threshold_is_scoped_and_invalid_signals_still_pass(self):
+    def test_over_55_thresholds_and_invalid_signals(self):
         self.assertEqual(model.win_tier((.53, .53, .53), .53, model.OVER_55_MIN_WIN), "PLAY")
-        self.assertEqual(model.win_tier((.529, .529, .529), .529, model.OVER_55_MIN_WIN), "PASS")
-        for version, line in (("v2.4", 5.5), ("v2.5", 6.5), ("v2.5", 6.)):
+        self.assertEqual(model.win_tier((.53, .53, .53), .529999, model.OVER_55_MIN_WIN), "PASS")
+        self.assertEqual(model.win_tier((.56, .56, .56), .554999, model.OVER_55_MIN_WIN), "PLAY")
+        self.assertEqual(model.win_tier((.56, .56, .56), .555, model.OVER_55_MIN_WIN), "TOP PLAY")
+        for target, expected in ((.5299, "PASS"), (.5301, "PLAY"),
+                                 (.5549, "PLAY"), (.5551, "TOP PLAY")):
+            market = model.implied_probability(-110)
+            signal = (3 * target - market) / 2
             row = AntiSteamTests().row(
-                version=version, line=line, over_american=-110, under_american=110,
-                p_over=.53, p_under=.47, baseline_p_over=.55, baseline_p_under=.45)
+                version="v2.5", over_american=-110, under_american=110,
+                p_over=signal, p_under=1 - signal, baseline_p_over=signal, baseline_p_under=1 - signal)
             model.add_market_checks(row)
-            self.assertEqual(row["over_tier"], "PASS")
+            self.assertEqual(row["over_tier"], expected)
         self.assertEqual(model.win_tier((float("nan"), .6, .6), .6), "PASS")
         self.assertEqual(model.win_tier((.5, .6, .6), .56), "PASS")
+
+    def test_non_target_totals_pass_even_with_strong_signals_or_missing_prices(self):
+        for line in (5.5, 6., 6.5):
+            for side in ("over", "under"):
+                if line == 5.5 and side == "over":
+                    continue
+                for missing in (False, True):
+                    with self.subTest(line=line, side=side, missing=missing):
+                        row = AntiSteamTests().row(
+                            version="v2.5", line=line,
+                            p_over=.8 if side == "over" else .2,
+                            p_under=.8 if side == "under" else .2,
+                            baseline_p_over=.7 if side == "over" else .3,
+                            baseline_p_under=.7 if side == "under" else .3,
+                            over_american=(-150 if side == "over" else 130),
+                            under_american=(-150 if side == "under" else 130))
+                        if missing:
+                            row[f"{side}_american"] = ""
+                        model.add_market_checks(row)
+                        self.assertEqual(row[f"{side}_tier"], model.NON_TARGET_PASS)
+
+    def test_non_targets_cannot_enter_parlay_or_feed_even_with_stale_tiers(self):
+        rows = []
+        for game_id, line, side in ((1, 5.5, "under"), (2, 6.5, "over"),
+                                    (3, 6.5, "under"), (4, 6., "over")):
+            row = AntiSteamTests().row(game_id=game_id, away=f"T{game_id}", line=line)
+            model.add_market_checks(row)
+            row["over_tier"] = "PASS"
+            row["under_tier"] = "PASS"
+            row[f"{side}_tier"] = "TOP PLAY"
+            row[f"{side}_three_way_win_probability"] = .7
+            rows.append(row)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            model.publish_daily_picks(path / "README.md", rows, date(2026, 12, 18),
+                                      datetime(2026, 12, 18, 22, 1, tzinfo=timezone.utc), 4, path)
+            self.assertEqual(json.loads((path / "latest_picks.json").read_text()), [])
+            self.assertIn("No parlay today — fewer than 2 qualifying plays.",
+                          (path / "README.md").read_text())
 
     def test_missing_market_prices_cannot_qualify_despite_fallback(self):
         row = AntiSteamTests().row(version="v2.5", metrics_status="INSUFFICIENT_PRIOR_METRICS",

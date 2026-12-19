@@ -26,6 +26,7 @@ LINES = (4.5, 5, 5.5, 6, 6.5, 7, 7.5)
 STANDARD_MAIN_LINES = (5.5, 6.0, 6.5)
 ANTI_STEAM_PASS = "PASS — Anti-Steam Drop"
 PLAY_MIN_WIN = 0.54
+OVER_55_MIN_WIN = 0.53
 TOP_PLAY_MIN_WIN = 0.555
 EASTERN = ZoneInfo("America/New_York")
 
@@ -248,6 +249,14 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                 league_metrics = metric_leagues.get(season)
                 ready = away_metrics is not None and home_metrics is not None and league_metrics is not None
                 metric_fields["metrics_status"] = "READY" if ready else "INSUFFICIENT_PRIOR_METRICS"
+                notes = []
+                for side, team in (("away", away_team), ("home", home_team)):
+                    if len(metric_history[season, team["id"]]) < nhl_inputs.MIN_TEAM_GAMES:
+                        notes.append(f"{side.upper()}_5V5_HISTORY_UNAVAILABLE")
+                    if team["id"] not in special_teams.get((season, ratings_through), {}):
+                        notes.append(f"{side.upper()}_PP_PK_UNAVAILABLE")
+                if league_metrics is None:
+                    notes.append("LEAGUE_METRICS_UNAVAILABLE")
                 for side, metrics in (("away", away_metrics), ("home", home_metrics)):
                     if metrics:
                         metric_fields.update({f"{side}_{key}": value for key, value in metrics.items()})
@@ -265,7 +274,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                     scoring_source = "V2.5: baseline 50%, recency 5v5 xGF/60 30%, HDCF/60 10%, PP/PK 10%"
                 else:
                     rates = list(baseline_rates)
-                    scoring_source = "V2.5 score baseline fallback: insufficient prior metrics; no plays"
+                    scoring_source = "V2.5 score baseline fallback: insufficient prior metrics"
                 rates[0] += nhl_inputs.BACK_TO_BACK_GOALS * home_back_to_back
                 rates[1] += nhl_inputs.BACK_TO_BACK_GOALS * away_back_to_back
                 no_goalie_model = distribution(*rates)
@@ -273,14 +282,22 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                 for side in ("away", "home"):
                     status = goalie_fields.get(f"{side}_goalie_status")
                     rating = goalie_fields.get(f"{side}_goalie_gsax_per60_adjustment")
-                    applied = rating if status == "NHL_CONFIRMED" and rating is not None else 0.
+                    rated = rating is not None and math.isfinite(rating)
+                    applied = rating if status == "NHL_CONFIRMED" and rated else 0.
+                    if status != "NHL_CONFIRMED":
+                        notes.append(f"{side.upper()}_GOALIE_UNCONFIRMED")
+                    elif not rated:
+                        notes.append(f"{side.upper()}_GOALIE_GSAX_UNAVAILABLE")
                     metric_fields[f"{side}_confirmed_goalie_adjustment"] = applied
                     adjustments.append(applied)
+                metric_fields["fallback_notes"] = "; ".join(notes)
                 away_rate = max(.2, rates[0] - adjustments[1])
                 home_rate = max(.2, rates[1] - adjustments[0])
                 model = distribution(away_rate, home_rate)
-                comparison = [goalie_fields.get(f"{side}_goalie_gsax_per60_adjustment") or 0.
-                              for side in ("away", "home")]
+                comparison = []
+                for side in ("away", "home"):
+                    rating = goalie_fields.get(f"{side}_goalie_gsax_per60_adjustment")
+                    comparison.append(rating if rating is not None and math.isfinite(rating) else 0.)
                 goalie_model = distribution(max(.2, rates[0] - comparison[1]),
                                              max(.2, rates[1] - comparison[0]))
             baseline = distribution(average_away, average_home)
@@ -349,8 +366,9 @@ def implied_probability(price):
     return abs(price) / (abs(price) + 100) if price < 0 else 100 / (100 + price)
 
 
-def win_tier(signals, probability):
-    if min(signals) <= 0.50 or probability < PLAY_MIN_WIN:
+def win_tier(signals, probability, minimum=PLAY_MIN_WIN):
+    if (not all(math.isfinite(value) for value in (*signals, probability))
+            or min(signals) <= 0.50 or probability < minimum):
         return "PASS"
     return "TOP PLAY" if probability >= TOP_PLAY_MIN_WIN else "PLAY"
 
@@ -411,6 +429,12 @@ def add_market_checks(row):
         if break_even is None:
             row[f"{side}_parlay_flag"] = "PRICE MISSING"
             continue
+        probabilities = (row[f"p_{side}"], row["p_push"],
+                         row[f"baseline_p_{side}"], row["baseline_p_push"])
+        if (not all(math.isfinite(value) and 0 <= value <= 1 for value in probabilities)
+                or row["p_push"] >= 1 or row["baseline_p_push"] >= 1):
+            row[f"{side}_parlay_flag"] = "PROBABILITY UNAVAILABLE"
+            continue
         # A push returns the stake. Compare payout to win probability among decisions.
         model = row[f"p_{side}"] / (1 - row["p_push"])
         baseline = row[f"baseline_p_{side}"] / (1 - row["baseline_p_push"])
@@ -432,10 +456,9 @@ def add_market_checks(row):
             three_way = sum(signals) / len(signals)
             row[f"{side}_market_win_probability"] = market_win
             row[f"{side}_three_way_win_probability"] = three_way
-            row[f"{side}_tier"] = win_tier(signals, three_way)
-    if row.get("version") == PRIMARY_VERSION and row.get("metrics_status") != "READY":
-        for side in ("over", "under"):
-            row[f"{side}_tier"] = "PASS — Metrics Unavailable" if standard else ""
+            minimum = (OVER_55_MIN_WIN if row.get("version") == PRIMARY_VERSION
+                       and side == "over" and float(row["line"]) == 5.5 else PLAY_MIN_WIN)
+            row[f"{side}_tier"] = win_tier(signals, three_way, minimum)
     if row.get("anti_steam_drop") is True:
         row["over_tier"] = ANTI_STEAM_PASS
         row["over_parlay_flag"] = "ANTI-STEAM DROP"
@@ -467,6 +490,7 @@ def market_board(rows, sides=("over", "under")):
         "main_total_drop": row.get("main_total_drop"),
         "line_history_status": row.get("line_history_status"),
         "metrics_status": row.get("metrics_status"),
+        "fallback_notes": row.get("fallback_notes"),
         "break_even": row.get(f"{side}_break_even"), "model_gap_pp": row.get(f"{side}_model_gap_pp"),
         "baseline_gap_pp": row.get(f"{side}_baseline_gap_pp"),
         "parlay_flag": row[f"{side}_parlay_flag"], "quoted_at_utc": row["quoted_at_utc"],
@@ -770,6 +794,14 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
         page.extend(["", f"**Estimated combined odds {american:+d} · {implied:.2%} implied win probability**",
                      "", "Calculated from the posted individual leg prices. The FanDuel bet slip may quote a different price."])
 
+    diagnostics = [f"- {game['away']} @ {game['home']}: {game['fallback_notes']}"
+                   for game in main_lines if game.get("fallback_notes")]
+    if diagnostics:
+        page.extend(["", "## Fallback diagnostics", "",
+                     "Unavailable secondary team metrics use the score baseline. Unconfirmed or unrated "
+                     "goalies use a league-average GSAx adjustment of 0; notes do not veto qualifying plays.",
+                     "", *diagnostics])
+
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
     temporary.write_text("\n".join(page) + "\n", encoding="utf-8")
@@ -812,7 +844,11 @@ def main():
     if args.scoring == "v2":
         seasons = sorted({g["id"] // 1_000_000 for g in games})
         game_ids = {g["id"] for g in games}
-        team_stats, five_on_five = nhl_inputs.load_team_data(game_ids)
+        try:
+            team_stats, five_on_five = nhl_inputs.load_team_data(game_ids)
+        except (OSError, ValueError) as error:
+            print(f"Secondary MoneyPuck team metrics unavailable; using score baseline: {error}")
+            team_stats, five_on_five = {}, {}
         cutoffs = [start + timedelta(days=offset - 2) for offset in range((end - start).days + 1)]
         powerplays = nhl_inputs.load_powerplays(game_ids, cutoffs)
         underlying_stats = nhl_inputs.underlying_games(games, five_on_five)

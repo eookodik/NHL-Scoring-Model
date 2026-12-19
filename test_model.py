@@ -88,19 +88,20 @@ class AntiSteamTests(unittest.TestCase):
 
 
 class UnderlyingMetricsTests(unittest.TestCase):
-    def test_recency_weighting_uses_5v5_exposure_and_pp_opportunities(self):
-        old = (1, 2, 3, 4, 1800, 1, 4, 1, 5)
-        recent = (3, 2, 5, 4, 3600, 2, 5, 2, 4)
-        result = nhl_inputs.weighted_metrics([old, recent])
+    def test_recency_weighting_uses_5v5_exposure_and_dated_pp_pk(self):
+        old = (1, 2, 3, 4, 1800)
+        recent = (3, 2, 5, 4, 3600)
+        result = nhl_inputs.weighted_metrics([old, recent], {"pp_pct": .23, "pk_pct": .81})
         weight = 2 ** (-1 / 10)
         self.assertAlmostEqual(result["xgf60"], 3600 * (weight + 3) / (1800 * weight + 3600))
         self.assertAlmostEqual(result["hdcf60"], 3600 * (3 * weight + 5) / (1800 * weight + 3600))
-        self.assertAlmostEqual(result["pp_pct"], (weight + 2) / (4 * weight + 5))
-        self.assertAlmostEqual(result["pk_pct"], 1 - (weight + 2) / (5 * weight + 4))
+        self.assertEqual(result["pp_pct"], .23)
+        self.assertEqual(result["pk_pct"], .81)
+        self.assertIsNone(nhl_inputs.weighted_metrics([old, recent], None))
 
     def test_each_metric_contributes_at_approved_weight(self):
         metrics = {"xgf60": 2., "xga60": 2., "hdcf60": 4., "hdca60": 4.,
-                   "pp_pct": .2, "pk_pct": .8, "pp_opportunities": 3., "pk_opportunities": 3.}
+                   "pp_pct": .2, "pk_pct": .8}
         base, _ = nhl_inputs.metric_scoring_rates((3., 3.), metrics, metrics, metrics, (3., 3.))
         self.assertAlmostEqual(base[0], 3.)
         for key, value, weight in (("xgf60", 4., .3), ("hdcf60", 8., .1), ("pp_pct", .4, .1)):
@@ -125,7 +126,7 @@ class UnderlyingMetricsTests(unittest.TestCase):
                     "awayTeam": {"id": 1, "abbrev": "LAK", "score": 3},
                     "homeTeam": {"id": 2, "abbrev": "NJD", "score": 2}}
             games.append(game)
-            metrics[game["id"]] = {side: (2, 2, 4, 4, 3000, 1, 4, 1, 4) for side in (1, 2)}
+            metrics[game["id"]] = {side: (2, 2, 4, 4, 3000) for side in (1, 2)}
         game = dict(games[-1], gameState="FUT")
         games[-1] = game
         return games, metrics
@@ -138,7 +139,11 @@ class UnderlyingMetricsTests(unittest.TestCase):
 
         def forecast(status, data=metrics):
             choices = {(target["id"], "homeTeam"): (99, "Goalie", .15, status)}
-            return model.forecast(games, day, day, {}, observed, ({}, {}, choices, data))[0]
+            summaries = {(2026, (day - timedelta(days=2)).isoformat()):
+                         {side: {"pp_pct": .25, "pk_pct": .75} for side in (1, 2)},
+                         (2026, day.isoformat()):
+                         {side: {"pp_pct": .99, "pk_pct": .01} for side in (1, 2)}}
+            return model.forecast(games, day, day, {}, observed, ({}, {}, choices, data, summaries))[0]
 
         projected = forecast("PROJECTED_STARTER")
         confirmed = forecast("NHL_CONFIRMED")
@@ -149,8 +154,10 @@ class UnderlyingMetricsTests(unittest.TestCase):
         self.assertEqual(confirmed["home_confirmed_goalie_adjustment"], .15)
         changed = dict(metrics)
         for game in games[-2:]:
-            changed[game["id"]] = {side: (100, 100, 100, 100, 30, 10, 10, 10, 10) for side in (1, 2)}
+            changed[game["id"]] = {side: (100, 100, 100, 100, 30) for side in (1, 2)}
         self.assertEqual(forecast("NHL_CONFIRMED", changed)["projected_total"], confirmed["projected_total"])
+        self.assertEqual(confirmed["away_pp_pct"], .25)
+        self.assertEqual(confirmed["away_pk_pct"], .75)
 
     def test_missing_metrics_cannot_produce_a_play(self):
         games, _ = self.fixture()
@@ -158,53 +165,69 @@ class UnderlyingMetricsTests(unittest.TestCase):
         day = date.fromisoformat(target["date"])
         quoted = datetime.combine(day, datetime.min.time(), timezone.utc)
         quotes = {str(target["id"]): [(5.5, "fanduel_main", -150, quoted.isoformat(), "test", 130)]}
-        rows = model.forecast(games, day, day, quotes, quoted + timedelta(minutes=1), ({}, {}, {}, {}))
+        rows = model.forecast(games, day, day, quotes, quoted + timedelta(minutes=1), ({}, {}, {}, {}, {}))
         row = next(r for r in rows if r["market"] == "fanduel_main")
         model.add_market_checks(row)
         self.assertEqual(row["over_tier"], "PASS — Metrics Unavailable")
         self.assertEqual(row["under_tier"], "PASS — Metrics Unavailable")
 
-    def test_powerplay_counts_join_opponent_penalty_kill(self):
+    def test_underlying_games_keep_5v5_independent_of_summary_coverage(self):
         game = {"id": 1, "awayTeam": {"id": 10}, "homeTeam": {"id": 20}}
-        data = {"data": [{"gameId": 1, "teamId": 10, "powerPlayGoalsFor": 1, "ppOpportunities": 3},
-                         {"gameId": 1, "teamId": 20, "powerPlayGoalsFor": 0, "ppOpportunities": 2}],
-                "total": 2}
-        with patch.object(nhl_inputs, "fetch", return_value=json.dumps(data).encode()):
-            pp = nhl_inputs.load_powerplays({1})
         five = {1: {"AWAY": (2, 3, 4, 5, 3000), "HOME": (3, 2, 5, 4, 3000)}}
-        joined = nhl_inputs.underlying_games([game], five, pp)
-        self.assertEqual(joined[1][10][-4:], (1, 3, 0, 2))
-        self.assertEqual(joined[1][20][-4:], (0, 2, 1, 3))
+        joined = nhl_inputs.underlying_games([game], five)
+        self.assertEqual(joined[1][10], five[1]["AWAY"])
+        self.assertEqual(joined[1][20], five[1]["HOME"])
 
     def test_powerplay_requests_each_season_with_regular_season_filter(self):
         games = {2025020001, 2026020001}
-        responses = [
-            {"data": [{"gameId": game, "teamId": 10, "powerPlayGoalsFor": 1,
-                       "ppOpportunities": 3}], "total": 1}
-            for game in sorted(games)
-        ]
+        cutoffs = [date(2025, 12, 16), date(2026, 12, 16)]
+        responses = [{"data": [{"seasonId": season, "teamId": 10, "gamesPlayed": 30,
+                               "powerPlayPct": .23, "penaltyKillPct": .81}], "total": 1}
+                     for season in (20252026, 20262027)]
         with patch.object(nhl_inputs, "fetch", side_effect=[json.dumps(r).encode() for r in responses]) as fetch:
-            result = nhl_inputs.load_powerplays(games)
-        self.assertEqual(result, {(game, 10): (1., 3.) for game in games})
-        for call, season in zip(fetch.call_args_list, ("20252026", "20262027")):
+            result = nhl_inputs.load_powerplays(games, cutoffs)
+        self.assertEqual(result, {(day.year, day.isoformat()): {10: {"pp_pct": .23, "pk_pct": .81}}
+                                  for day in cutoffs})
+        for call, season, cutoff in zip(fetch.call_args_list, ("20252026", "20262027"), cutoffs):
             url = urlparse(call.args[0])
-            self.assertEqual(url.path, "/stats/rest/en/team/powerplay")
+            self.assertEqual(url.path, "/stats/rest/en/team/summary")
             self.assertEqual(parse_qs(url.query), {
-                "isAggregate": ["false"], "isGame": ["true"], "limit": ["-1"],
-                "cayenneExp": [f"seasonId={season} and gameTypeId=2"],
+                "cayenneExp": [f'seasonId={season} and gameTypeId=2 and gameDate<="{cutoff.isoformat()}"'],
             })
 
     def test_powerplay_errors_fall_back_without_partial_data(self):
-        valid = json.dumps({"data": [{"gameId": 2025020001, "teamId": 10,
-                                      "powerPlayGoalsFor": 1, "ppOpportunities": 3}], "total": 1}).encode()
+        valid = json.dumps({"data": [{"seasonId": 20252026, "teamId": 10, "gamesPlayed": 30,
+                                      "powerPlayPct": .2, "penaltyKillPct": .8}], "total": 1}).encode()
         failures = (HTTPError("https://example.invalid", 400, "Bad Request", {}, None),
                     URLError("unavailable"), b"invalid json",
                     json.dumps({"data": [], "total": 1}).encode())
         for failure in failures:
             with self.subTest(failure=failure), patch.object(
                     nhl_inputs, "fetch", side_effect=[valid, failure]), patch("sys.stderr", new_callable=io.StringIO) as stderr:
-                self.assertEqual(nhl_inputs.load_powerplays({2025020001, 2026020001}), {})
+                self.assertEqual(nhl_inputs.load_powerplays(
+                    {2025020001, 2026020001}, [date(2025, 12, 16), date(2026, 12, 16)]), {})
                 self.assertIn("baseline fallback", stderr.getvalue())
+
+    def test_powerplay_summaries_keep_distinct_historical_cutoffs(self):
+        days = [date(2026, 12, 15), date(2026, 12, 16)]
+        responses = [{"data": [{"seasonId": 20262027, "teamId": 10, "gamesPlayed": 30,
+                               "powerPlayPct": pp, "penaltyKillPct": .8}], "total": 1}
+                     for pp in (.2, .3)]
+        with patch.object(nhl_inputs, "fetch", side_effect=[json.dumps(r).encode() for r in responses]) as fetch:
+            result = nhl_inputs.load_powerplays({2026020001}, [days[1], days[0], days[1]])
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(result[2026, "2026-12-15"][10]["pp_pct"], .2)
+        self.assertEqual(result[2026, "2026-12-16"][10]["pp_pct"], .3)
+
+    def test_powerplay_summary_rejects_invalid_percentages(self):
+        for pp, pk in ((23, .8), (.2, float("nan")), (-.1, .8), (.2, 1.1)):
+            data = {"data": [{"seasonId": 20262027, "teamId": 10, "gamesPlayed": 30,
+                              "powerPlayPct": pp, "penaltyKillPct": pk}], "total": 1}
+            with self.subTest(pp=pp, pk=pk), patch.object(
+                    nhl_inputs, "fetch", return_value=json.dumps(data).encode()), patch(
+                    "sys.stderr", new_callable=io.StringIO) as stderr:
+                self.assertEqual(nhl_inputs.load_powerplays({2026020001}, [date(2026, 12, 16)]), {})
+                self.assertIn("Invalid NHL PP/PK percentages", stderr.getvalue())
 
     def test_team_feed_selects_5v5_counts_without_all_situations_contamination(self):
         data = """gameId,situation,home_or_away,xGoalsFor,xGoalsAgainst,highDangerShotsFor,highDangerShotsAgainst,iceTime

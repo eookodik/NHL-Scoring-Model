@@ -5,6 +5,7 @@ from io import BytesIO, TextIOWrapper
 import json
 from math import isfinite
 import sys
+from urllib.error import URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
@@ -63,61 +64,66 @@ def load_team_data(game_ids):
     return stats, five_on_five
 
 
-def load_powerplays(game_ids):
-    """Game-level PP counts also supply the opponent's PK goals/opportunities."""
+def load_powerplays(game_ids, cutoffs):
+    """Load season PP/PK percentages through each forecast's historical cutoff."""
     if not game_ids:
         return {}
     result = {}
     try:
-        for season in sorted({game_id // 1_000_000 for game_id in game_ids}):
-            params = urlencode({"isAggregate": "false", "isGame": "true", "limit": -1,
-                                "cayenneExp": f"seasonId={season}{season + 1} and gameTypeId=2"})
-            payload = json.loads(fetch(f"https://api.nhle.com/stats/rest/en/team/powerplay?{params}"))
+        seasons = {game_id // 1_000_000 for game_id in game_ids}
+        for cutoff in sorted(set(cutoffs)):
+            season = cutoff.year if cutoff.month >= 7 else cutoff.year - 1
+            if season not in seasons:
+                continue
+            params = urlencode({"cayenneExp": f'seasonId={season}{season + 1} and gameTypeId=2 '
+                                f'and gameDate<="{cutoff.isoformat()}"'})
+            payload = json.loads(fetch(f"https://api.nhle.com/stats/rest/en/team/summary?{params}"))
             if len(payload["data"]) != payload["total"]:
-                raise ValueError("Incomplete NHL game-level power-play response")
+                raise ValueError("Incomplete NHL team summary response")
+            teams = {}
             for row in payload["data"]:
-                if row["gameId"] not in game_ids:
+                if row["seasonId"] != int(f"{season}{season + 1}"):
+                    raise ValueError("Unexpected season in NHL team summary")
+                if row["gamesPlayed"] < MIN_TEAM_GAMES:
                     continue
-                values = float(row["powerPlayGoalsFor"]), float(row["ppOpportunities"])
-                if not all(isfinite(value) and value >= 0 for value in values):
-                    raise ValueError(f"Invalid NHL power-play counts for {row['gameId']}")
-                result[row["gameId"], row["teamId"]] = values
-    except Exception as exc:
+                pp, pk = float(row["powerPlayPct"]), float(row["penaltyKillPct"])
+                if not all(isfinite(value) and 0 <= value <= 1 for value in (pp, pk)):
+                    raise ValueError(f"Invalid NHL PP/PK percentages for team {row['teamId']}")
+                teams[row["teamId"]] = {"pp_pct": pp, "pk_pct": pk}
+            result[season, cutoff.isoformat()] = teams
+    except (URLError, TimeoutError, ValueError, KeyError, TypeError) as exc:
         print(f"NHL power-play data unavailable; using baseline fallback: {exc}", file=sys.stderr)
         return {}
     return result
 
 
-def underlying_games(games, five_on_five, powerplays):
+def underlying_games(games, five_on_five):
     result = defaultdict(dict)
     for game in games:
         pair = five_on_five.get(game["id"], {})
         away, home = game["awayTeam"]["id"], game["homeTeam"]["id"]
-        away_pp, home_pp = (powerplays.get((game["id"], side)) for side in (away, home))
-        if {"AWAY", "HOME"} <= pair.keys() and away_pp is not None and home_pp is not None:
+        if {"AWAY", "HOME"} <= pair.keys():
             result[game["id"]] = {
-                away: (*pair["AWAY"], *away_pp, *home_pp),
-                home: (*pair["HOME"], *home_pp, *away_pp),
+                away: pair["AWAY"], home: pair["HOME"],
             }
     return result
 
 
-def weighted_metrics(history):
-    """Exposure-weighted 5v5 rates and opportunity-weighted PP/PK rates."""
-    totals = [0.] * 9
+def weighted_metrics(history, special_teams):
+    """Combine exposure-weighted 5v5 rates with dated season PP/PK percentages."""
+    totals = [0.] * 5
     weight_sum = 0.
     for age, row in enumerate(reversed(history)):
         weight = 2 ** (-age / 10)
         weight_sum += weight
         for index, value in enumerate(row):
             totals[index] += weight * value
-    if not weight_sum or min(totals[4], totals[6], totals[8]) <= 0:
+    if not weight_sum or totals[4] <= 0 or special_teams is None:
         return None
     return {
         "xgf60": 3600 * totals[0] / totals[4], "xga60": 3600 * totals[1] / totals[4],
         "hdcf60": 3600 * totals[2] / totals[4], "hdca60": 3600 * totals[3] / totals[4],
-        "pp_pct": totals[5] / totals[6], "pk_pct": 1 - totals[7] / totals[8],
-        "pp_opportunities": totals[6] / weight_sum, "pk_opportunities": totals[8] / weight_sum,
+        **special_teams,
     }
 
 
@@ -128,8 +134,7 @@ def metric_scoring_rates(baseline, away, home, league, venue):
         xg = venue[index] * attack["xgf60"] * defense["xga60"] / league["xgf60"] ** 2
         danger = venue[index] * attack["hdcf60"] * defense["hdca60"] / league["hdcf60"] ** 2
         pp = attack["pp_pct"] * (1 - defense["pk_pct"]) / league["pp_pct"] ** 2
-        opportunities = (attack["pp_opportunities"] + defense["pk_opportunities"]) / (2 * league["pp_opportunities"])
-        special = venue[index] * pp * opportunities
+        special = venue[index] * pp
         rates.append(.50 * baseline[index] + .30 * xg + .10 * danger + .10 * special)
         components.update({f"{name}_baseline_component": baseline[index], f"{name}_5v5_component": xg,
                            f"{name}_danger_component": danger, f"{name}_special_teams_component": special})

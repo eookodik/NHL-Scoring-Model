@@ -115,7 +115,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
     league = deque()
     team_xg = defaultdict(list)
     xg_league = deque()
-    team_stats, daily_rates, goalie_choices, underlying_stats = inputs or ({}, {}, {}, {})
+    team_stats, daily_rates, goalie_choices, underlying_stats, special_teams = inputs or ({}, {}, {}, {}, {})
     metric_history = defaultdict(list)
     rows = []
     if not by_day:
@@ -169,7 +169,9 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                 sum(a for _, _, _, a, _ in xg_league) / n,
                 sum(h for _, _, _, _, h in xg_league) / n,
             )
-        team_metrics = {key: nhl_inputs.weighted_metrics(values) for key, values in metric_history.items()
+        team_metrics = {key: nhl_inputs.weighted_metrics(values, special_teams.get(
+                            (key[0], ratings_through), {}).get(key[1]))
+                        for key, values in metric_history.items()
                         if len(values) >= nhl_inputs.MIN_TEAM_GAMES}
         metric_leagues = {}
         for season in {key[0] for key in team_metrics}:
@@ -177,7 +179,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
             count = sum(len(values) for (year, _), values in metric_history.items() if year == season)
             if sample and count >= 2 * nhl_inputs.MIN_LEAGUE_GAMES:
                 means = {key: sum(m[key] for m in sample) / len(sample) for key in sample[0]}
-                if min(means["xgf60"], means["hdcf60"], means["pp_pct"], means["pp_opportunities"]) > 0:
+                if min(means["xgf60"], means["hdcf60"], means["pp_pct"]) > 0:
                     metric_leagues[season] = means
         for game in slate:
             kickoff = parse_time(game["startTimeUTC"])
@@ -811,8 +813,9 @@ def main():
         seasons = sorted({g["id"] // 1_000_000 for g in games})
         game_ids = {g["id"] for g in games}
         team_stats, five_on_five = nhl_inputs.load_team_data(game_ids)
-        powerplays = nhl_inputs.load_powerplays(game_ids)
-        underlying_stats = nhl_inputs.underlying_games(games, five_on_five, powerplays)
+        cutoffs = [start + timedelta(days=offset - 2) for offset in range((end - start).days + 1)]
+        powerplays = nhl_inputs.load_powerplays(game_ids, cutoffs)
+        underlying_stats = nhl_inputs.underlying_games(games, five_on_five)
         goalie_choices = {}
         if args.historical_goalies:
             slate = [g for g in games if start.isoformat() <= g["date"] <= end.isoformat()
@@ -823,7 +826,7 @@ def main():
                                 for key, value in part.items()}
             goalie_choices = nhl_automation.replay_goalies(games, slate, goalie_games)
             print(f"Historical starters: {len(goalie_choices)}/{2 * len(slate)} sides identified.")
-        inputs = team_stats, {}, goalie_choices, underlying_stats
+        inputs = team_stats, {}, goalie_choices, underlying_stats, powerplays
 
     if args.mode == "daily":
         events = nhl_automation.fan_duel_payload()
@@ -835,7 +838,7 @@ def main():
             daily_rates = nhl_automation.daily_team_rates(team_frame, games, today.isoformat(), seasons[-1])
             goalie_choices = nhl_automation.daily_goalies(goalie_frame, games, slate, today.isoformat())
             print(f"MoneyPuck daily team ratings matched official game counts for {len(daily_rates)} teams.")
-            inputs = team_stats, daily_rates, goalie_choices, underlying_stats
+            inputs = team_stats, daily_rates, goalie_choices, underlying_stats, powerplays
         as_of = datetime.now(timezone.utc)
         quotes = nhl_automation.match_quotes(events, games, as_of)
         print(f"Matched {len(quotes)} valid pregame FanDuel quotes.")

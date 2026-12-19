@@ -8,10 +8,10 @@ When the user types **NHL picks**, open this repository (`eookodik/NHL-Scoring-M
 - Grade FanDuel standard main game totals of **5.5, 6.0, and 6.5**. Display each game’s Over and Under side together.
 - `Market Win %` is the no-vig probability. Convert both American prices to implied probabilities, then divide each by their sum. `3-Way Win %` is the equal-weight average of the simple baseline, matchup model, and Market Win %.
 - `TOP PLAY` requires all three signals strictly above 50% and an unrounded 3-Way Win % of at least **55.5%**.
-- `PLAY` requires the same agreement and a 3-Way Win % of at least **54.0%** and below **55.5%**.
-- `PASS` applies below 54.0% or when any signal is at or below 50% or unavailable.
+- `PLAY` requires the same agreement and a 3-Way Win % of at least **53.0% for V2.5 Over 5.5**, or **54.0% for other sides**, and below **55.5%**.
+- `PASS` applies below the applicable PLAY threshold or when any signal is at or below 50% or unavailable.
 - A pregame main-total drop of at least 0.5 goals forces every Over to `PASS — Anti-Steam Drop`, independent of price. Once triggered from observed timestamped line history, the veto persists for that game. Unders keep their existing decision rules.
-- Missing required underlying metrics force `PASS — Metrics Unavailable`; never treat incomplete coverage as the full blend.
+- Missing secondary metrics use the score baseline, and unconfirmed/unrated goalies use zero GSAx adjustment. Informational fallback notes appear in the report footer without vetoing valid qualifying plays. Missing prices or invalid signals still cannot qualify; never describe fallback coverage as the full blend.
 
 ## Publishing and parlay
 

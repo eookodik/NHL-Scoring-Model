@@ -159,7 +159,7 @@ class UnderlyingMetricsTests(unittest.TestCase):
         self.assertEqual(confirmed["away_pp_pct"], .25)
         self.assertEqual(confirmed["away_pk_pct"], .75)
 
-    def test_missing_metrics_cannot_produce_a_play(self):
+    def test_missing_secondary_metrics_use_baseline_without_veto(self):
         games, _ = self.fixture()
         target = games[-1]
         day = date.fromisoformat(target["date"])
@@ -168,8 +168,65 @@ class UnderlyingMetricsTests(unittest.TestCase):
         rows = model.forecast(games, day, day, quotes, quoted + timedelta(minutes=1), ({}, {}, {}, {}, {}))
         row = next(r for r in rows if r["market"] == "fanduel_main")
         model.add_market_checks(row)
-        self.assertEqual(row["over_tier"], "PASS — Metrics Unavailable")
-        self.assertEqual(row["under_tier"], "PASS — Metrics Unavailable")
+        self.assertEqual(row["metrics_status"], "INSUFFICIENT_PRIOR_METRICS")
+        self.assertNotIn("Metrics Unavailable", row["over_tier"])
+        self.assertNotIn("Metrics Unavailable", row["under_tier"])
+        self.assertIn("AWAY_5V5_HISTORY_UNAVAILABLE", row["fallback_notes"])
+        self.assertIn("HOME_PP_PK_UNAVAILABLE", row["fallback_notes"])
+        self.assertIn("AWAY_GOALIE_UNCONFIRMED", row["fallback_notes"])
+        self.assertEqual(row["away_confirmed_goalie_adjustment"], 0.)
+
+    def test_fallback_qualifying_overs_populate_parlay_and_diagnostics(self):
+        rows = []
+        for game_id, away in ((1, "LAK"), (2, "MTL")):
+            row = AntiSteamTests().row(
+                game_id=game_id, away=away, version="v2.5", metrics_status="INSUFFICIENT_PRIOR_METRICS",
+                over_american=-110, under_american=110, p_over=.53, p_under=.47,
+                baseline_p_over=.55, baseline_p_under=.45,
+                fallback_notes="AWAY_GOALIE_UNCONFIRMED; HOME_PP_PK_UNAVAILABLE")
+            model.add_market_checks(row)
+            self.assertEqual(row["over_tier"], "PLAY")
+            self.assertLess(row["over_three_way_win_probability"], .54)
+            rows.append(row)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            model.publish_daily_picks(path / "README.md", rows, date(2026, 12, 18),
+                                      datetime(2026, 12, 18, 22, 1, tzinfo=timezone.utc), 2, path)
+            report = (path / "README.md").read_text()
+            self.assertIn("Estimated combined odds", report)
+            self.assertIn("Fallback diagnostics", report)
+            self.assertIn("AWAY_GOALIE_UNCONFIRMED", report)
+            self.assertIn("HOME_PP_PK_UNAVAILABLE", report)
+            self.assertEqual(len(json.loads((path / "latest_picks.json").read_text())), 2)
+
+    def test_lower_threshold_is_scoped_and_invalid_signals_still_pass(self):
+        self.assertEqual(model.win_tier((.53, .53, .53), .53, model.OVER_55_MIN_WIN), "PLAY")
+        self.assertEqual(model.win_tier((.529, .529, .529), .529, model.OVER_55_MIN_WIN), "PASS")
+        for version, line in (("v2.4", 5.5), ("v2.5", 6.5), ("v2.5", 6.)):
+            row = AntiSteamTests().row(
+                version=version, line=line, over_american=-110, under_american=110,
+                p_over=.53, p_under=.47, baseline_p_over=.55, baseline_p_under=.45)
+            model.add_market_checks(row)
+            self.assertEqual(row["over_tier"], "PASS")
+        self.assertEqual(model.win_tier((float("nan"), .6, .6), .6), "PASS")
+        self.assertEqual(model.win_tier((.5, .6, .6), .56), "PASS")
+
+    def test_missing_market_prices_cannot_qualify_despite_fallback(self):
+        row = AntiSteamTests().row(version="v2.5", metrics_status="INSUFFICIENT_PRIOR_METRICS",
+                                   under_american="")
+        model.add_market_checks(row)
+        self.assertEqual(row["over_tier"], "PASS")
+
+    def test_fallback_does_not_override_anti_steam_or_invalid_probabilities(self):
+        row = AntiSteamTests().row(version="v2.5", metrics_status="INSUFFICIENT_PRIOR_METRICS",
+                                   anti_steam_drop=True)
+        model.add_market_checks(row)
+        self.assertEqual(row["over_tier"], model.ANTI_STEAM_PASS)
+        for probability, push in ((float("nan"), 0.), (.9, 1.), (1.1, 0.)):
+            row = AntiSteamTests().row(version="v2.5", p_over=probability, p_push=push)
+            model.add_market_checks(row)
+            self.assertEqual(row["over_tier"], "PASS")
+            self.assertEqual(row["over_parlay_flag"], "PROBABILITY UNAVAILABLE")
 
     def test_underlying_games_keep_5v5_independent_of_summary_coverage(self):
         game = {"id": 1, "awayTeam": {"id": 10}, "homeTeam": {"id": 20}}

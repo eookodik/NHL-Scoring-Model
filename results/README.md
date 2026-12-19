@@ -1,31 +1,33 @@
-# NHL V2.5 picks — 2026-12-18
+# NHL V2.5 picks — 2026-12-19
 
-Last updated **2026-12-18 07:07 PM EST**
+Last updated **2026-12-19 10:55 AM EST**
 
 Source: FanDuel main totals via The Odds API. Pregame snapshot.
 
-Standard FanDuel main lines available for **4 of 4** upcoming games. Locked games: **4**.
+Standard FanDuel main lines available for **9 of 9** upcoming games. Locked games: **0**.
 
 [Upcoming picks JSON](latest_picks.json)
 
 | Start ET | Matchup | Projected goals | Side | FanDuel odds | Simple baseline % | Matchup model % | Market Win % | 3-Way Win % | Decision |
 |---|---|---:|---|---:|---:|---:|---:|---:|---|
-| 1:00 PM (locked) | CHI @ OTT | 5.83 | Over 5.5 | -122 | 56.37% | 50.03% | 52.36% | 52.92% | PASS |
-| 1:00 PM (locked) | CHI @ OTT | 5.83 | Under 5.5 | +100 | 43.63% | 49.97% | 47.64% | 47.08% | PASS |
-| 7:00 PM (locked) | NSH @ NYR | 6.16 | Over 6.5 | -104 | 45.33% | 44.25% | 48.50% | 46.03% | PASS |
-| 7:00 PM (locked) | NSH @ NYR | 6.16 | Under 6.5 | -118 | 54.67% | 55.75% | 51.50% | 53.97% | PASS |
-| 7:00 PM (locked) | DET @ PHI | 5.94 | Over 5.5 | -130 | 56.37% | 51.74% | 53.80% | 53.97% | PASS |
-| 7:00 PM (locked) | DET @ PHI | 5.94 | Under 5.5 | +106 | 43.63% | 48.26% | 46.20% | 46.03% | PASS |
-| 7:00 PM (locked) | SEA @ PIT | 6.91 | Over 6.5 | -128 | 45.33% | 56.11% | 53.39% | 51.61% | PASS |
-| 7:00 PM (locked) | SEA @ PIT | 6.91 | Under 6.5 | +104 | 54.67% | 43.89% | 46.61% | 48.39% | PASS |
-| 7:30 PM | MTL @ BUF | 5.94 | Over 6.5 | -112 | 45.33% | 40.69% | 50.43% | 45.48% | PASS — Metrics Unavailable |
-| 7:30 PM | MTL @ BUF | 5.94 | Under 6.5 | -108 | 54.67% | 59.31% | 49.57% | 54.52% | PASS — Metrics Unavailable |
-| 8:00 PM | ANA @ MIN | 6.97 | Over 6.5 | -108 | 45.33% | 56.78% | 49.57% | 50.56% | PASS — Metrics Unavailable |
-| 8:00 PM | ANA @ MIN | 6.97 | Under 6.5 | -112 | 54.67% | 43.22% | 50.43% | 49.44% | PASS — Metrics Unavailable |
-| 9:00 PM | CAR @ COL | 6.28 | Over 6.5 | -104 | 45.33% | 46.18% | 48.50% | 46.67% | PASS — Metrics Unavailable |
-| 9:00 PM | CAR @ COL | 6.28 | Under 6.5 | -118 | 54.67% | 53.82% | 51.50% | 53.33% | PASS — Metrics Unavailable |
-| 10:00 PM | NYI @ VGK | 5.86 | Over 6.5 | +110 | 45.33% | 39.28% | 45.40% | 43.34% | PASS — Metrics Unavailable |
-| 10:00 PM | NYI @ VGK | 5.86 | Under 6.5 | -134 | 54.67% | 60.72% | 54.60% | 56.66% | PASS — Metrics Unavailable |
+| 12:00 PM | BOS @ NJD | 6.89 | Over 6.5 | -130 | 45.11% | 55.66% | 53.80% | 51.52% | PASS — Metrics Unavailable |
+| 12:00 PM | BOS @ NJD | 6.89 | Under 6.5 | +106 | 54.89% | 44.34% | 46.20% | 48.48% | PASS — Metrics Unavailable |
+| 1:00 PM | CGY @ FLA | 6.10 | Over 6.5 | +108 | 45.11% | 43.09% | 45.80% | 44.67% | PASS — Metrics Unavailable |
+| 1:00 PM | CGY @ FLA | 6.10 | Under 6.5 | -132 | 54.89% | 56.91% | 54.20% | 55.33% | PASS — Metrics Unavailable |
+| 3:30 PM | UTA @ EDM | 6.21 | Over 6.5 | +106 | 45.11% | 44.88% | 46.20% | 45.40% | PASS — Metrics Unavailable |
+| 3:30 PM | UTA @ EDM | 6.21 | Under 6.5 | -130 | 54.89% | 55.12% | 53.80% | 54.60% | PASS — Metrics Unavailable |
+| 7:00 PM | TBL @ TOR | 6.16 | Over 6.5 | +106 | 45.11% | 44.31% | 46.20% | 45.21% | PASS — Metrics Unavailable |
+| 7:00 PM | TBL @ TOR | 6.16 | Under 6.5 | -130 | 54.89% | 55.69% | 53.80% | 54.79% | PASS — Metrics Unavailable |
+| 7:00 PM | STL @ WSH | 7.06 | Over 6.5 | +100 | 45.11% | 58.31% | 47.64% | 50.35% | PASS — Metrics Unavailable |
+| 7:00 PM | STL @ WSH | 7.06 | Under 6.5 | -122 | 54.89% | 41.69% | 52.36% | 49.65% | PASS — Metrics Unavailable |
+| 7:00 PM | LAK @ CBJ | 5.72 | Over 5.5 | -130 | 56.16% | 47.92% | 53.80% | 52.62% | PASS — Metrics Unavailable |
+| 7:00 PM | LAK @ CBJ | 5.72 | Under 5.5 | +106 | 43.84% | 52.08% | 46.20% | 47.38% | PASS — Metrics Unavailable |
+| 7:00 PM | MTL @ MIN | 6.12 | Over 5.5 | -132 | 56.16% | 54.79% | 54.20% | 55.05% | PASS — Metrics Unavailable |
+| 7:00 PM | MTL @ MIN | 6.12 | Under 5.5 | +108 | 43.84% | 45.21% | 45.80% | 44.95% | PASS — Metrics Unavailable |
+| 7:00 PM | DAL @ WPG | 5.89 | Over 5.5 | -128 | 56.16% | 50.84% | 53.39% | 53.46% | PASS — Metrics Unavailable |
+| 7:00 PM | DAL @ WPG | 5.89 | Under 5.5 | +104 | 43.84% | 49.16% | 46.61% | 46.54% | PASS — Metrics Unavailable |
+| 10:00 PM | SJS @ VAN | 6.62 | Over 6.5 | -134 | 45.11% | 51.62% | 54.60% | 50.44% | PASS — Metrics Unavailable |
+| 10:00 PM | SJS @ VAN | 6.62 | Under 6.5 | +110 | 54.89% | 48.38% | 45.40% | 49.56% | PASS — Metrics Unavailable |
 
 ## Suggested Daily Parlay
 

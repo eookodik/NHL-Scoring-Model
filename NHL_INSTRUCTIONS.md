@@ -7,17 +7,18 @@ When the user types **NHL picks**, open this repository (`eookodik/NHL-Scoring-M
 - Use the V2.5 primary from December 18, 2026: 50% score baseline, 30% recency-weighted 5v5 xGF/60, 10% MoneyPuck-defined 5v5 HDCF/60, and 10% PP%/PK% mismatch, with a 10-game half-life. Apply the capped GSAx adjustment only for NHL-confirmed starters. This starting blend is unvalidated; the V2.4 replay benchmark does not apply.
 - Grade FanDuel standard main game totals of **5.5, 6.0, and 6.5**. Display each game’s Over and Under side together.
 - `Market Win %` is the no-vig probability. Convert both American prices to implied probabilities, then divide each by their sum. `3-Way Win %` is the equal-weight average of the simple baseline, matchup model, and Market Win %.
-- `TOP PLAY` requires all three signals strictly above 50% and an unrounded 3-Way Win % of at least **55.5%**.
-- `PLAY` requires the same agreement and a 3-Way Win % of at least **53.0% for V2.5 Over 5.5**, or **54.0% for other sides**, and below **55.5%**.
-- `PASS` applies below the applicable PLAY threshold or when any signal is at or below 50% or unavailable.
-- A pregame main-total drop of at least 0.5 goals forces every Over to `PASS — Anti-Steam Drop`, independent of price. Once triggered from observed timestamped line history, the veto persists for that game. Unders keep their existing decision rules.
+- Only **Over 5.5** can qualify. All Unders and other totals are `PASS — NON_TARGET_TOTAL`.
+- For Over 5.5, `TOP PLAY` requires all three signals strictly above 50% and an unrounded 3-Way Win % of at least **55.5%**.
+- For Over 5.5, `PLAY` requires the same agreement and a 3-Way Win % of at least **53.0%** and below **55.5%**.
+- `PASS` applies below the PLAY threshold or when any signal is at or below 50% or unavailable.
+- A pregame main-total drop of at least 0.5 goals forces Over 5.5 to `PASS — Anti-Steam Drop`, independent of price. Once triggered from observed timestamped line history, the veto persists for that game.
 - Missing secondary metrics use the score baseline, and unconfirmed/unrated goalies use zero GSAx adjustment. Informational fallback notes appear in the report footer without vetoing valid qualifying plays. Missing prices or invalid signals still cannot qualify; never describe fallback coverage as the full blend.
 
 ## Publishing and parlay
 
 The NHL Over Model GitHub Actions workflow runs at **10:30 a.m., noon, 6:00 p.m., and 6:30 p.m. Eastern**. Each daily run publishes that Eastern date’s full board to [results/README.md](results/README.md). The report includes the timestamp and the FanDuel prices fetched through The Odds API using the `ODDS_API_KEY` secret.
 
-Select up to three `TOP PLAY` or `PLAY` legs from distinct matchups, ordered by highest 3-Way Win % first. Convert each posted leg price to decimal odds, multiply them, convert the result to American odds, and use the reciprocal of the decimal total as the implied win probability. These are calculated from the leg prices. FanDuel may display a different parlay price.
+Select up to three Over 5.5 `TOP PLAY` or `PLAY` legs from distinct matchups, ordered by highest 3-Way Win % first. Convert each posted leg price to decimal odds, multiply them, convert the result to American odds, and use the reciprocal of the decimal total as the implied win probability. These are calculated from the leg prices. FanDuel may display a different parlay price.
 
 With fewer than two qualifying games, show this exact line.
 

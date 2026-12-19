@@ -6,6 +6,8 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, urlparse
 
 import model
 import nhl_inputs
@@ -173,6 +175,36 @@ class UnderlyingMetricsTests(unittest.TestCase):
         joined = nhl_inputs.underlying_games([game], five, pp)
         self.assertEqual(joined[1][10][-4:], (1, 3, 0, 2))
         self.assertEqual(joined[1][20][-4:], (0, 2, 1, 3))
+
+    def test_powerplay_requests_each_season_with_regular_season_filter(self):
+        games = {2025020001, 2026020001}
+        responses = [
+            {"data": [{"gameId": game, "teamId": 10, "powerPlayGoalsFor": 1,
+                       "ppOpportunities": 3}], "total": 1}
+            for game in sorted(games)
+        ]
+        with patch.object(nhl_inputs, "fetch", side_effect=[json.dumps(r).encode() for r in responses]) as fetch:
+            result = nhl_inputs.load_powerplays(games)
+        self.assertEqual(result, {(game, 10): (1., 3.) for game in games})
+        for call, season in zip(fetch.call_args_list, ("20252026", "20262027")):
+            url = urlparse(call.args[0])
+            self.assertEqual(url.path, "/stats/rest/en/team/powerplay")
+            self.assertEqual(parse_qs(url.query), {
+                "isAggregate": ["false"], "isGame": ["true"], "limit": ["-1"],
+                "cayenneExp": [f"seasonId={season} and gameTypeId=2"],
+            })
+
+    def test_powerplay_errors_fall_back_without_partial_data(self):
+        valid = json.dumps({"data": [{"gameId": 2025020001, "teamId": 10,
+                                      "powerPlayGoalsFor": 1, "ppOpportunities": 3}], "total": 1}).encode()
+        failures = (HTTPError("https://example.invalid", 400, "Bad Request", {}, None),
+                    URLError("unavailable"), b"invalid json",
+                    json.dumps({"data": [], "total": 1}).encode())
+        for failure in failures:
+            with self.subTest(failure=failure), patch.object(
+                    nhl_inputs, "fetch", side_effect=[valid, failure]), patch("sys.stderr", new_callable=io.StringIO) as stderr:
+                self.assertEqual(nhl_inputs.load_powerplays({2025020001, 2026020001}), {})
+                self.assertIn("baseline fallback", stderr.getvalue())
 
     def test_team_feed_selects_5v5_counts_without_all_situations_contamination(self):
         data = """gameId,situation,home_or_away,xGoalsFor,xGoalsAgainst,highDangerShotsFor,highDangerShotsAgainst,iceTime

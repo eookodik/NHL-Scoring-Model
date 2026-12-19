@@ -4,6 +4,7 @@ import csv
 from io import BytesIO, TextIOWrapper
 import json
 from math import isfinite
+import sys
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zipfile import ZipFile
@@ -66,19 +67,24 @@ def load_powerplays(game_ids):
     """Game-level PP counts also supply the opponent's PK goals/opportunities."""
     if not game_ids:
         return {}
-    params = urlencode({"isAggregate": "false", "isGame": "true", "limit": -1,
-                        "cayenneExp": f"gameTypeId=2 and gameId>={min(game_ids)} and gameId<={max(game_ids)}"})
-    payload = json.loads(fetch(f"https://api.nhle.com/stats/rest/en/team/powerplay?{params}"))
-    if len(payload["data"]) != payload["total"]:
-        raise ValueError("Incomplete NHL game-level power-play response")
     result = {}
-    for row in payload["data"]:
-        if row["gameId"] not in game_ids:
-            continue
-        values = float(row["powerPlayGoalsFor"]), float(row["ppOpportunities"])
-        if not all(isfinite(value) and value >= 0 for value in values):
-            raise ValueError(f"Invalid NHL power-play counts for {row['gameId']}")
-        result[row["gameId"], row["teamId"]] = values
+    try:
+        for season in sorted({game_id // 1_000_000 for game_id in game_ids}):
+            params = urlencode({"isAggregate": "false", "isGame": "true", "limit": -1,
+                                "cayenneExp": f"seasonId={season}{season + 1} and gameTypeId=2"})
+            payload = json.loads(fetch(f"https://api.nhle.com/stats/rest/en/team/powerplay?{params}"))
+            if len(payload["data"]) != payload["total"]:
+                raise ValueError("Incomplete NHL game-level power-play response")
+            for row in payload["data"]:
+                if row["gameId"] not in game_ids:
+                    continue
+                values = float(row["powerPlayGoalsFor"]), float(row["ppOpportunities"])
+                if not all(isfinite(value) and value >= 0 for value in values):
+                    raise ValueError(f"Invalid NHL power-play counts for {row['gameId']}")
+                result[row["gameId"], row["teamId"]] = values
+    except Exception as exc:
+        print(f"NHL power-play data unavailable; using baseline fallback: {exc}", file=sys.stderr)
+        return {}
     return result
 
 

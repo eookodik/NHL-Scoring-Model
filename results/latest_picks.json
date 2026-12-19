@@ -1,1 +1,47 @@
-[]
+[
+  {
+    "sport": "NHL",
+    "matchup": "CGY @ FLA",
+    "start_time_et": "2026-12-19T13:00:00-05:00",
+    "side": "Under 6.5",
+    "fanduel_odds": -132,
+    "three_way_win_pct": 55.333945,
+    "decision": "PLAY"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "MTL @ MIN",
+    "start_time_et": "2026-12-19T19:00:00-05:00",
+    "side": "Over 5.5",
+    "fanduel_odds": -132,
+    "three_way_win_pct": 55.049065,
+    "decision": "PLAY"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "TBL @ TOR",
+    "start_time_et": "2026-12-19T19:00:00-05:00",
+    "side": "Under 6.5",
+    "fanduel_odds": -130,
+    "three_way_win_pct": 54.792183,
+    "decision": "PLAY"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "UTA @ EDM",
+    "start_time_et": "2026-12-19T15:30:00-05:00",
+    "side": "Under 6.5",
+    "fanduel_odds": -132,
+    "three_way_win_pct": 54.737599,
+    "decision": "PLAY"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "DAL @ WPG",
+    "start_time_et": "2026-12-19T19:00:00-05:00",
+    "side": "Over 5.5",
+    "fanduel_odds": -128,
+    "three_way_win_pct": 53.461961,
+    "decision": "PLAY"
+  }
+]

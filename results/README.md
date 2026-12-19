@@ -1,6 +1,6 @@
 # NHL V2.5 picks — 2026-12-19
 
-Last updated **2026-12-19 12:23 PM EST**
+Last updated **2026-12-19 12:24 PM EST**
 
 Source: FanDuel main totals via The Odds API. Pregame snapshot.
 

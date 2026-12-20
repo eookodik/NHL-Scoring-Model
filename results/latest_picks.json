@@ -1,20 +1,11 @@
 [
   {
     "sport": "NHL",
-    "matchup": "MTL @ MIN",
-    "start_time_et": "2026-12-19T19:00:00-05:00",
-    "side": "Over 5.5",
-    "fanduel_odds": -134,
-    "three_way_win_pct": 55.181561,
-    "decision": "PLAY"
-  },
-  {
-    "sport": "NHL",
     "matchup": "DAL @ WPG",
-    "start_time_et": "2026-12-19T19:00:00-05:00",
+    "start_time_et": "2026-12-20T17:00:00-05:00",
     "side": "Over 5.5",
-    "fanduel_odds": -124,
-    "three_way_win_pct": 53.263545,
+    "fanduel_odds": -122,
+    "three_way_win_pct": 55.291776,
     "decision": "PLAY"
   }
 ]

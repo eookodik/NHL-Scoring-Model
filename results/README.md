@@ -1,6 +1,6 @@
 # NHL V2.5 picks — 2026-12-20
 
-Last updated **2026-12-20 10:58 AM EST**
+Last updated **2026-12-20 12:45 PM EST**
 
 Source: FanDuel main totals via The Odds API. Pregame snapshot.
 
@@ -10,16 +10,16 @@ Standard FanDuel main lines available for **8 of 8** upcoming games. Locked game
 
 | Start ET | Matchup | Projected goals | Side | FanDuel odds | Simple baseline % | Matchup model % | Market Win % | 3-Way Win % | Decision |
 |---|---|---:|---|---:|---:|---:|---:|---:|---|
-| 1:00 PM | PHI @ BOS | 6.37 | Over 6.5 | -102 | 45.13% | 47.61% | 48.07% | 46.94% | PASS — NON_TARGET_TOTAL |
-| 1:00 PM | PHI @ BOS | 6.37 | Under 6.5 | -120 | 54.87% | 52.39% | 51.93% | 53.06% | PASS — NON_TARGET_TOTAL |
+| 1:00 PM | PHI @ BOS | 6.37 | Over 6.5 | -104 | 45.13% | 47.61% | 48.50% | 47.08% | PASS — NON_TARGET_TOTAL |
+| 1:00 PM | PHI @ BOS | 6.37 | Under 6.5 | -118 | 54.87% | 52.39% | 51.50% | 52.92% | PASS — NON_TARGET_TOTAL |
 | 5:00 PM | TBL @ DET | 6.04 | Over 6.5 | +106 | 45.13% | 42.38% | 46.20% | 44.57% | PASS — NON_TARGET_TOTAL |
 | 5:00 PM | TBL @ DET | 6.04 | Under 6.5 | -130 | 54.87% | 57.62% | 53.80% | 55.43% | PASS — NON_TARGET_TOTAL |
 | 5:00 PM | DAL @ WPG | 6.28 | Over 5.5 | -122 | 56.17% | 57.34% | 52.36% | 55.29% | PLAY |
 | 5:00 PM | DAL @ WPG | 6.28 | Under 5.5 | +100 | 43.83% | 42.66% | 47.64% | 44.71% | PASS — NON_TARGET_TOTAL |
-| 6:00 PM | LAK @ BUF | 6.44 | Over 6.5 | -102 | 45.13% | 48.77% | 48.07% | 47.32% | PASS — NON_TARGET_TOTAL |
-| 6:00 PM | LAK @ BUF | 6.44 | Under 6.5 | -120 | 54.87% | 51.23% | 51.93% | 52.68% | PASS — NON_TARGET_TOTAL |
-| 7:00 PM | NSH @ NJD | 6.84 | Over 6.5 | +106 | 45.13% | 54.96% | 46.20% | 48.77% | PASS — NON_TARGET_TOTAL |
-| 7:00 PM | NSH @ NJD | 6.84 | Under 6.5 | -130 | 54.87% | 45.04% | 53.80% | 51.23% | PASS — NON_TARGET_TOTAL |
+| 6:00 PM | LAK @ BUF | 6.44 | Over 6.5 | -104 | 45.13% | 48.77% | 48.50% | 47.47% | PASS — NON_TARGET_TOTAL |
+| 6:00 PM | LAK @ BUF | 6.44 | Under 6.5 | -118 | 54.87% | 51.23% | 51.50% | 52.53% | PASS — NON_TARGET_TOTAL |
+| 7:00 PM | NSH @ NJD | 6.84 | Over 6.5 | +100 | 45.13% | 54.96% | 47.64% | 49.24% | PASS — NON_TARGET_TOTAL |
+| 7:00 PM | NSH @ NJD | 6.84 | Under 6.5 | -122 | 54.87% | 45.04% | 52.36% | 50.76% | PASS — NON_TARGET_TOTAL |
 | 7:00 PM | NYR @ NYI | 5.67 | Over 5.5 | -140 | 56.17% | 47.13% | 55.52% | 52.94% | PASS |
 | 7:00 PM | NYR @ NYI | 5.67 | Under 5.5 | +114 | 43.83% | 52.87% | 44.48% | 47.06% | PASS — NON_TARGET_TOTAL |
 | 7:00 PM | ANA @ EDM | 7.07 | Over 6.5 | -105 | 45.13% | 58.46% | 48.92% | 50.83% | PASS — NON_TARGET_TOTAL |

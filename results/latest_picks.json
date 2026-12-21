@@ -1,11 +1,11 @@
 [
   {
     "sport": "NHL",
-    "matchup": "DAL @ WPG",
-    "start_time_et": "2026-12-20T17:00:00-05:00",
+    "matchup": "CBJ @ PHI",
+    "start_time_et": "2026-12-21T19:00:00-05:00",
     "side": "Over 5.5",
-    "fanduel_odds": -122,
-    "three_way_win_pct": 55.291776,
+    "fanduel_odds": -138,
+    "three_way_win_pct": 54.072279,
     "decision": "PLAY"
   }
 ]

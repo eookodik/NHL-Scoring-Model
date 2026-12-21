@@ -1,6 +1,6 @@
 # NHL V2.5 picks — 2026-12-21
 
-Last updated **2026-12-21 02:55 PM EST**
+Last updated **2026-12-21 06:27 PM EST**
 
 Source: FanDuel main totals via The Odds API. Pregame snapshot.
 
@@ -12,12 +12,12 @@ Standard FanDuel main lines available for **4 of 4** upcoming games. Locked game
 |---|---|---:|---|---:|---:|---:|---:|---:|---|
 | 7:00 PM | STL @ FLA | 6.54 | Over 6.5 | -120 | 45.32% | 50.30% | 51.93% | 49.18% | PASS — NON_TARGET_TOTAL |
 | 7:00 PM | STL @ FLA | 6.54 | Under 6.5 | -102 | 54.68% | 49.70% | 48.07% | 50.82% | PASS — NON_TARGET_TOTAL |
-| 7:00 PM | CBJ @ PHI | 5.88 | Over 5.5 | -138 | 56.37% | 50.71% | 55.14% | 54.07% | PLAY |
-| 7:00 PM | CBJ @ PHI | 5.88 | Under 5.5 | +112 | 43.63% | 49.29% | 44.86% | 45.93% | PASS — NON_TARGET_TOTAL |
-| 9:00 PM | UTA @ VAN | 6.58 | Over 6.5 | +100 | 45.32% | 50.78% | 47.64% | 47.91% | PASS — NON_TARGET_TOTAL |
-| 9:00 PM | UTA @ VAN | 6.58 | Under 6.5 | -122 | 54.68% | 49.22% | 52.36% | 52.09% | PASS — NON_TARGET_TOTAL |
-| 10:00 PM | CAR @ VGK | 6.08 | Over 6.5 | +102 | 45.32% | 42.79% | 47.21% | 45.11% | PASS — NON_TARGET_TOTAL |
-| 10:00 PM | CAR @ VGK | 6.08 | Under 6.5 | -124 | 54.68% | 57.21% | 52.79% | 54.89% | PASS — NON_TARGET_TOTAL |
+| 7:00 PM | CBJ @ PHI | 5.88 | Over 5.5 | -122 | 56.37% | 50.71% | 52.36% | 53.15% | PLAY |
+| 7:00 PM | CBJ @ PHI | 5.88 | Under 5.5 | +100 | 43.63% | 49.29% | 47.64% | 46.85% | PASS — NON_TARGET_TOTAL |
+| 9:00 PM | UTA @ VAN | 6.58 | Over 6.5 | -104 | 45.32% | 50.78% | 48.50% | 48.20% | PASS — NON_TARGET_TOTAL |
+| 9:00 PM | UTA @ VAN | 6.58 | Under 6.5 | -118 | 54.68% | 49.22% | 51.50% | 51.80% | PASS — NON_TARGET_TOTAL |
+| 10:00 PM | CAR @ VGK | 6.08 | Over 6.5 | +104 | 45.32% | 42.79% | 46.61% | 44.91% | PASS — NON_TARGET_TOTAL |
+| 10:00 PM | CAR @ VGK | 6.08 | Under 6.5 | -128 | 54.68% | 57.21% | 53.39% | 55.09% | PASS — NON_TARGET_TOTAL |
 
 ## Suggested Daily Parlay
 

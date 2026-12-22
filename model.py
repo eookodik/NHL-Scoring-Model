@@ -32,9 +32,7 @@ TOP_PLAY_MIN_WIN = 0.555
 OVER_65_MIN_WIN = 0.54
 OVER_65_MAX_PRICE = -145
 OVER_65_TEAM_GOALS = 3.0
-OVER_65_BACKUP_TOTAL = 6.5
-OVER_65_BACKUP_GAA = 3.3
-STRONG_LEAN = "STRONG LEAN"
+OVER_65_COMBINED_GOALS = 6.55
 EASTERN = ZoneInfo("America/New_York")
 
 
@@ -440,14 +438,7 @@ def over_65_shootout(row):
         return False
     if away >= OVER_65_TEAM_GOALS and home >= OVER_65_TEAM_GOALS:
         return True
-    # Combined-total path needs a confirmed goalie with a known GAA of at least 3.30.
-    for side in ("away", "home"):
-        gaa = row.get(f"{side}_goalie_gaa")
-        if (row.get(f"{side}_goalie_status") == "NHL_CONFIRMED" and gaa is not None
-                and math.isfinite(gaa) and gaa >= OVER_65_BACKUP_GAA
-                and away + home >= OVER_65_BACKUP_TOTAL):
-            return True
-    return False
+    return away + home >= OVER_65_COMBINED_GOALS
 
 
 def add_market_checks(row):
@@ -496,7 +487,7 @@ def add_market_checks(row):
             if side != "over" or float(row["line"]) != 5.5:
                 row[f"{side}_tier"] = NON_TARGET_PASS
         if float(row["line"]) == 6.5 and over_65_shootout(row):
-            row["over_tier"] = STRONG_LEAN
+            row["over_tier"] = "PLAY"
 
 
 def market_board(rows, sides=("over", "under")):
@@ -807,12 +798,12 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
                      percent(game[f"baseline_p_{side}"]), percent(game[f"p_{side}"]),
                      percent(game.get(f"{side}_market_win_probability")), percent(three_way), tier)
             page.append("| " + " | ".join(cells) + " |")
-            strong_lean = side == "over" and float(game["line"]) == 6.5 and tier == STRONG_LEAN
             eligible = (not locked and side == "over" and three_way is not None and price_text != "—"
-                        and ((float(game["line"]) == 5.5 and tier in {"TOP PLAY", "PLAY"}) or strong_lean))
+                        and ((float(game["line"]) == 5.5 and tier in {"TOP PLAY", "PLAY"})
+                             or (float(game["line"]) == 6.5 and tier == "PLAY"
+                                 and int(price) >= OVER_65_MAX_PRICE)))
             if eligible:
-                if not strong_lean:
-                    candidates.append((three_way, game["game_id"], matchup, pick, tier, int(price)))
+                candidates.append((three_way, game["game_id"], matchup, pick, tier, int(price)))
                 picks.append({
                     "sport": "NHL", "matchup": matchup, "start_time_et": game["start_et"],
                     "side": pick, "fanduel_odds": int(price),

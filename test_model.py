@@ -238,6 +238,39 @@ class UnderlyingMetricsTests(unittest.TestCase):
                         model.add_market_checks(row)
                         self.assertEqual(row[f"{side}_tier"], model.NON_TARGET_PASS)
 
+    def test_over_65_strong_lean_requires_two_sided_scoring_and_price(self):
+        def check(**changes):
+            values = dict(version="v2.5", line=6.5, over_american=-140, under_american=120,
+                          p_over=.6, p_under=.4, baseline_p_over=.6, baseline_p_under=.4,
+                          away_reg_goals=3.1, home_reg_goals=3.05)
+            row = AntiSteamTests().row(**{**values, **changes})
+            model.add_market_checks(row)
+            return row["over_tier"]
+        self.assertEqual(check(), model.STRONG_LEAN)
+        self.assertEqual(check(home_reg_goals=2.9), model.NON_TARGET_PASS)
+        self.assertEqual(check(over_american=-150), model.NON_TARGET_PASS)
+        self.assertEqual(check(p_over=.5, baseline_p_over=.5), model.NON_TARGET_PASS)
+        backup = dict(home_reg_goals=2.5, away_reg_goals=4.1, home_goalie_status="NHL_CONFIRMED")
+        self.assertEqual(check(**backup, home_goalie_gaa=3.4), model.STRONG_LEAN)
+        self.assertEqual(check(**backup, home_goalie_gaa=3.2), model.NON_TARGET_PASS)
+        self.assertEqual(check(**backup), model.NON_TARGET_PASS)
+
+    def test_team_goals_published_and_strong_lean_enters_feed(self):
+        row = AntiSteamTests().row(
+            version="v2.5", line=6.5, over_american=-140, under_american=120,
+            p_over=.6, p_under=.4, baseline_p_over=.6, baseline_p_under=.4,
+            away_reg_goals=3.1, home_reg_goals=3.05)
+        model.add_market_checks(row)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            model.publish_daily_picks(path / "README.md", [row], date(2026, 12, 18),
+                                      datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc), 1, path)
+            page = (path / "README.md").read_text()
+            self.assertIn("Away Proj Goals | Home Proj Goals", page)
+            self.assertIn("| 3.10 | 3.05 |", page)
+            self.assertEqual(json.loads((path / "latest_picks.json").read_text())[0]["decision"],
+                             model.STRONG_LEAN)
+
     def test_non_targets_cannot_enter_parlay_or_feed_even_with_stale_tiers(self):
         rows = []
         for game_id, line, side in ((1, 5.5, "under"), (2, 6.5, "over"),

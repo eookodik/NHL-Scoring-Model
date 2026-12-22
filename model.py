@@ -29,6 +29,12 @@ NON_TARGET_PASS = "PASS — NON_TARGET_TOTAL"
 PLAY_MIN_WIN = 0.54
 OVER_55_MIN_WIN = 0.53
 TOP_PLAY_MIN_WIN = 0.555
+OVER_65_MIN_WIN = 0.54
+OVER_65_MAX_PRICE = -145
+OVER_65_TEAM_GOALS = 3.0
+OVER_65_BACKUP_TOTAL = 6.5
+OVER_65_BACKUP_GAA = 3.3
+STRONG_LEAN = "STRONG LEAN"
 EASTERN = ZoneInfo("America/New_York")
 
 
@@ -420,6 +426,30 @@ def add_line_movement(rows, archive, historical_quotes=None):
         row["line_history_status"] = "OBSERVED_HISTORY" if len(snapshots) > 1 else "FIRST_OBSERVATION"
 
 
+def over_65_shootout(row):
+    """Return True only for a two-sided Over 6.5 shootout priced at -145 or better."""
+    price = row.get("over_american")
+    probability = row.get("over_three_way_win_probability")
+    signals = (row.get("baseline_p_over"), row.get("p_over"), row.get("over_market_win_probability"))
+    if (implied_probability(price) is None or int(price) < OVER_65_MAX_PRICE or probability is None
+            or None in signals or not all(math.isfinite(v) for v in (*signals, probability))
+            or probability < OVER_65_MIN_WIN):
+        return False
+    away, home = row.get("away_reg_goals"), row.get("home_reg_goals")
+    if away is None or home is None or not (math.isfinite(away) and math.isfinite(home)):
+        return False
+    if away >= OVER_65_TEAM_GOALS and home >= OVER_65_TEAM_GOALS:
+        return True
+    # Combined-total path needs a confirmed goalie with a known GAA of at least 3.30.
+    for side in ("away", "home"):
+        gaa = row.get(f"{side}_goalie_gaa")
+        if (row.get(f"{side}_goalie_status") == "NHL_CONFIRMED" and gaa is not None
+                and math.isfinite(gaa) and gaa >= OVER_65_BACKUP_GAA
+                and away + home >= OVER_65_BACKUP_TOTAL):
+            return True
+    return False
+
+
 def add_market_checks(row):
     implied = {side: implied_probability(row[f"{side}_american"]) for side in ("over", "under")}
     standard = standard_main_line(row)
@@ -465,13 +495,17 @@ def add_market_checks(row):
         for side in ("over", "under"):
             if side != "over" or float(row["line"]) != 5.5:
                 row[f"{side}_tier"] = NON_TARGET_PASS
+        if float(row["line"]) == 6.5 and over_65_shootout(row):
+            row["over_tier"] = STRONG_LEAN
 
 
 def market_board(rows, sides=("over", "under")):
     board = [{
         "side": side,
         "start_et": row["start_et"], "away": row["away"], "home": row["home"],
-        "projected_total": row["projected_total"], "v1_projected_total": row["v1_projected_total"],
+        "projected_total": row["projected_total"],
+        "away_proj_goals": row.get("away_reg_goals"), "home_proj_goals": row.get("home_reg_goals"),
+        "v1_projected_total": row["v1_projected_total"],
         "scoring_source": row["scoring_source"],
         "shrunk_goalie_projected_total": row["shrunk_goalie_projected_total"],
         "shrunk_goalie_probability": row[f"shrunk_goalie_p_{side}"],
@@ -701,7 +735,8 @@ def daily_board(path, rows, today, as_of, archive):
                         continue
                     for key in ("line", "projected_total", "p_over", "p_under", "baseline_p_over",
                                 "baseline_p_under", "over_market_win_probability", "under_market_win_probability",
-                                "over_three_way_win_probability", "under_three_way_win_probability"):
+                                "over_three_way_win_probability", "under_three_way_win_probability",
+                                "away_reg_goals", "home_reg_goals"):
                         row[key] = float(row[key]) if row.get(key) else None
                     previous[row["game_id"]] = row
 
@@ -747,8 +782,8 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
     if main_lines:
         page.extend([
             "",
-            "| Start ET | Matchup | Projected goals | Side | FanDuel odds | Simple baseline % | Matchup model % | Market Win % | 3-Way Win % | Decision |",
-            "|---|---|---:|---|---:|---:|---:|---:|---:|---|",
+            "| Start ET | Matchup | Away Proj Goals | Home Proj Goals | Projected goals | Side | FanDuel odds | Simple baseline % | Matchup model % | Market Win % | 3-Way Win % | Decision |",
+            "|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|",
         ])
 
     candidates = []
@@ -759,20 +794,25 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
         locked = as_of >= parse_time(game["start_et"])
         if locked:
             start += " (locked)"
+        away_goals, home_goals = game.get("away_reg_goals"), game.get("home_reg_goals")
+        goal_cells = tuple("—" if value in (None, "") else f"{float(value):.2f}"
+                           for value in (away_goals, home_goals))
         for side in ("over", "under"):
             pick = f"{side.title()} {game['line']:g}"
             price = game[f"{side}_american"]
             price_text = f"{int(price):+d}" if implied_probability(price) is not None else "—"
             three_way = game.get(f"{side}_three_way_win_probability")
             tier = game[f"{side}_tier"]
-            cells = (start, matchup, f"{game['projected_total']:.2f}", pick, price_text,
+            cells = (start, matchup, *goal_cells, f"{game['projected_total']:.2f}", pick, price_text,
                      percent(game[f"baseline_p_{side}"]), percent(game[f"p_{side}"]),
                      percent(game.get(f"{side}_market_win_probability")), percent(three_way), tier)
             page.append("| " + " | ".join(cells) + " |")
-            if (not locked and side == "over" and float(game["line"]) == 5.5
-                    and tier in {"TOP PLAY", "PLAY"} and three_way is not None and price_text != "—"):
-                candidates.append((three_way, game["game_id"], matchup, pick, tier, int(price)))
-
+            strong_lean = side == "over" and float(game["line"]) == 6.5 and tier == STRONG_LEAN
+            eligible = (not locked and side == "over" and three_way is not None and price_text != "—"
+                        and ((float(game["line"]) == 5.5 and tier in {"TOP PLAY", "PLAY"}) or strong_lean))
+            if eligible:
+                if not strong_lean:
+                    candidates.append((three_way, game["game_id"], matchup, pick, tier, int(price)))
                 picks.append({
                     "sport": "NHL", "matchup": matchup, "start_time_et": game["start_et"],
                     "side": pick, "fanduel_odds": int(price),

@@ -6,8 +6,6 @@ Latest pre-puck-drop decision per date and matchup from archived FanDuel main li
 
 Scores: ESPN NHL scoreboard, including overtime and shootouts. Win % = wins / (wins + losses); pushes and pending games are excluded. Pending includes unmatched, postponed, or unfinished games.
 
-The December 22 STL @ TBL and TOR @ DET scores were supplied for this update; the next grader run will refresh them from ESPN.
-
 ## Last Night (2026-12-22 to 2026-12-22)
 
 | Breakdown | Wins | Losses | Pushes | Pending | Win % |

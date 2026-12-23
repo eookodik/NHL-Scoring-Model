@@ -10,7 +10,111 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
 
 import model
+import nhl_automation
 import nhl_inputs
+
+
+class BackToBackTests(unittest.TestCase):
+    def test_split_blend_and_fatigue_for_both_sides(self):
+        changes, fatigue = model.b2b_adjustments(
+            True, True, [(4, 5)] * 4, [(2, 1)] * 4,
+            [(3, 3)] * 10, [(3, 3)] * 10, False, True)
+        self.assertAlmostEqual(fatigue[0], -.30)
+        self.assertAlmostEqual(fatigue[1], -.25)
+        self.assertAlmostEqual(changes[0], -.30 + .5 * .25 * (4 - 3) + .5 * .25 * (1 - 3))
+        self.assertAlmostEqual(changes[1], -.25 + .5 * .25 * (2 - 3) + .5 * .25 * (5 - 3))
+        self.assertEqual(model.b2b_adjustments(True, False, [], [], [], [], False, False),
+                         ([-.4, 0.], [-.4, 0.]))
+        self.assertAlmostEqual(model.b2b_adjustments(False, True, [], [], [], [], True, False)[1][1], -.2)
+
+    def test_forecast_splits_are_seasonal_and_exclude_yesterday_results(self):
+        games, _ = UnderlyingMetricsTests().fixture()
+        target = games[-1]
+        day = date.fromisoformat(target["date"])
+        observed = datetime.combine(day, datetime.min.time(), timezone.utc)
+        inputs = ({}, {}, {}, {}, {})
+        row = model.forecast(games, day, day, {}, observed, inputs)[0]
+        self.assertTrue(row["away_back_to_back"])
+        self.assertTrue(row["home_back_to_back"])
+        self.assertEqual(row["away_b2b_games"], 101)
+        self.assertEqual(row["away_b2b_gf_per_game"], 3)
+        self.assertEqual(row["away_b2b_ga_per_game"], 2)
+        games[-2]["awayTeam"] = dict(games[-2]["awayTeam"], score=99)
+        changed = model.forecast(games, day, day, {}, observed, inputs)[0]
+        self.assertEqual(changed["away_b2b_gf_per_game"], 3)
+        self.assertEqual(changed["projected_total"], row["projected_total"])
+
+    def test_future_schedule_and_cancelled_games(self):
+        games, _ = UnderlyingMetricsTests().fixture()
+        prior = games[-1]
+        target_day = date.fromisoformat(prior["date"]) + timedelta(days=1)
+        target = {**prior, "id": prior["id"] + 1, "date": target_day.isoformat(),
+                  "startTimeUTC": target_day.isoformat() + "T23:00:00+00:00"}
+        games.append(target)
+        as_of = datetime.combine(target_day - timedelta(days=1), datetime.min.time(), timezone.utc)
+        row = model.forecast(games, target_day, target_day, {}, as_of, ({}, {}, {}, {}, {}))[0]
+        self.assertTrue(row["away_back_to_back"])
+        prior["gameScheduleState"] = "PPD"
+        row = model.forecast(games, target_day, target_day, {}, as_of, ({}, {}, {}, {}, {}))[0]
+        self.assertFalse(row["away_back_to_back"])
+        self.assertEqual(model.rest_caution(row), "1d+")
+        self.assertEqual(model.rest_caution({"away": "A", "home": "H",
+                                            "away_back_to_back": True, "home_back_to_back": True}),
+                         "A: Road B2B, H: Home B2B")
+        self.assertEqual(model.rest_caution({"away": "A", "home": "H"}), "A: unknown, H: unknown")
+
+    def test_fatigue_flows_into_over_decisions(self):
+        games, _ = UnderlyingMetricsTests().fixture()
+        day = date.fromisoformat(games[-1]["date"])
+        observed = datetime.combine(day, datetime.min.time(), timezone.utc)
+        def forecast():
+            return {row["line"]: row for row in model.forecast(
+                games, day, day, {}, observed, ({}, {}, {}, {}, {}))}
+        tired = forecast()
+        games[-2]["gameScheduleState"] = "PPD"
+        rested = forecast()
+        for line in (5.5, 6.5):
+            self.assertLess(tired[line]["p_over"], rested[line]["p_over"])
+            self.assertLess(tired[line]["away_reg_goals"], rested[line]["away_reg_goals"])
+            self.assertLess(tired[line]["home_reg_goals"], rested[line]["home_reg_goals"])
+
+    def test_daily_goalies_marks_confirmed_backup_and_future_b2b(self):
+        import pandas as pd
+        frame = pd.DataFrame([
+            dict(team="LAK", playerId=1, name="Starter", xGoals=10., goals=10., icetime=36000., games_played=10),
+            dict(team="LAK", playerId=2, name="Backup", xGoals=5., goals=5., icetime=18000., games_played=5),
+        ])
+        prior = {"id": 2026020001, "date": "2026-12-20", "gameState": "FUT",
+                 "awayTeam": {"id": 1, "abbrev": "LAK"}, "homeTeam": {"id": 2, "abbrev": "NJD"}}
+        game = {**prior, "id": 2026020002, "date": "2026-12-21"}
+        selections = nhl_automation.daily_goalies(frame, [prior, game], [game], "2026-12-20")
+        self.assertEqual(selections[game["id"], "awayTeam"][3:], ("PROJECTED_BACKUP", True))
+        with patch.object(nhl_automation, "official_starters", return_value={"awayTeam": 2}):
+            selections = nhl_automation.daily_goalies(frame, [game], [game], "2026-12-21")
+        self.assertEqual(selections[game["id"], "awayTeam"][3:], ("NHL_CONFIRMED", True))
+
+    def test_over_65_threshold_uses_adjusted_team_goals(self):
+        games, _ = UnderlyingMetricsTests().fixture()
+        for game in games:
+            game["awayTeam"] = {**game["awayTeam"], "score": 4}
+            game["homeTeam"] = {**game["homeTeam"], "score": 3}
+        target = games[-1]
+        day = date.fromisoformat(target["date"])
+        observed = datetime.combine(day, datetime.min.time(), timezone.utc)
+        choices = {(target["id"], "homeTeam"): (99, "Goalie", .15, "NHL_CONFIRMED")}
+        def decision():
+            rows = model.forecast(games, day, day, {}, observed, ({}, {}, choices, {}, {}))
+            row = next(row for row in rows if row["line"] == 6.5)
+            row.update(market="fanduel_main", over_american=-110, under_american=110)
+            model.add_market_checks(row)
+            return row
+        tired = decision()
+        games[-2]["gameScheduleState"] = "PPD"
+        rested = decision()
+        self.assertLess(tired["away_reg_goals"] + tired["home_reg_goals"], 6.55)
+        self.assertEqual(tired["over_tier"], model.NON_TARGET_PASS)
+        self.assertGreaterEqual(rested["away_reg_goals"] + rested["home_reg_goals"], 6.55)
+        self.assertEqual(rested["over_tier"], "PLAY")
 
 
 class AntiSteamTests(unittest.TestCase):
@@ -265,6 +369,8 @@ class UnderlyingMetricsTests(unittest.TestCase):
                                       datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc), 1, path)
             page = (path / "README.md").read_text()
             self.assertIn("Away Proj Goals | Home Proj Goals", page)
+            self.assertIn("Rest / Caution", page)
+            self.assertIn("LAK: unknown, NJD: unknown", page)
             self.assertIn("| 3.10 | 3.05 |", page)
             self.assertEqual(json.loads((path / "latest_picks.json").read_text())[0]["decision"],
                              "PLAY")

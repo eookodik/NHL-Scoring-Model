@@ -217,7 +217,9 @@ def daily_goalies(frame, games, slate, today):
     teams, players = goalie_ratings(frame)
     by_day = defaultdict(set)
     for g in games:
-        if g["gameState"] in {"OFF", "FINAL"}:
+        states = ({"OFF", "FINAL"} if g["date"] < today else
+                  {"OFF", "FINAL", "LIVE", "CRIT", "FUT", "PRE"})
+        if g.get("gameScheduleState", "OK") == "OK" and g["gameState"] in states:
             by_day[g["date"]].update(g[s]["id"] for s in ("awayTeam", "homeTeam"))
     with ThreadPoolExecutor(max_workers=6) as pool:
         verified = list(pool.map(official_starters, [g for g in slate if g["date"] == today]))
@@ -241,7 +243,10 @@ def daily_goalies(frame, games, slate, today):
                           else "PROJECTED_BACKUP" if b2b else "PROJECTED_STARTER")
             else:
                 item, status = (None, "", None), "NO_GOALIE_DATA"
-            selections[game["id"], side] = (*item, status)
+            backup = (bool(depth) and item[0] is not None
+                      and item[0] != depth[0][2][0]
+                      and any(entry[2][0] == item[0] for entry in depth[1:]))
+            selections[game["id"], side] = (*item, status, backup)
     return selections
 
 

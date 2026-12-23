@@ -34,6 +34,7 @@ OVER_65_MAX_PRICE = -145
 OVER_65_TEAM_GOALS = 3.0
 OVER_65_COMBINED_GOALS = 6.55
 EASTERN = ZoneInfo("America/New_York")
+B2B_PRIOR_GAMES = 12
 
 
 def get_week(day):
@@ -112,12 +113,63 @@ def distribution(away_rate, home_rate):
     return {goals: probability / mass for goals, probability in totals.items()}
 
 
+def scheduled_team_ids(games, season, completed_only=False):
+    return {game[side]["id"] for game in games
+            if game["id"] // 1_000_000 == season
+            and game.get("gameScheduleState", "OK") == "OK"
+            and game["gameState"] in ({"FINAL", "OFF"} if completed_only else
+                                      {"FUT", "PRE", "LIVE", "CRIT", "FINAL", "OFF"})
+            for side in ("awayTeam", "homeTeam")}
+
+
+def b2b_split(history):
+    if not history:
+        return None, None
+    return tuple(sum(game[index] for game in history) / len(history) for index in (0, 1))
+
+
+def b2b_adjustments(away_b2b, home_b2b, away_split, home_split,
+                    away_all, home_all, away_backup, home_backup):
+    """Blend split deviations toward zero, then apply fatigue to the tired team's attack."""
+    adjustments = [0., 0.]
+    fatigue = [0., 0.]
+    for index, (active, split, overall, opponent_backup) in enumerate((
+            (away_b2b, away_split, away_all, home_backup),
+            (home_b2b, home_split, home_all, away_backup))):
+        if not active:
+            continue
+        gf, ga = b2b_split(split)
+        overall_gf, overall_ga = b2b_split(overall)
+        if gf is not None and overall_gf is not None:
+            weight = len(split) / (len(split) + B2B_PRIOR_GAMES)
+            adjustments[index] += .5 * weight * (gf - overall_gf)
+            adjustments[1 - index] += .5 * weight * (ga - overall_ga)
+        fatigue[index] = (-.40 if index == 0 else -.25)
+        fatigue[index] += .05 * (gf is not None and gf >= 3.10)
+        fatigue[index] += .05 * bool(opponent_backup)
+        adjustments[index] += fatigue[index]
+    return adjustments, fatigue
+
+
+def rest_caution(game):
+    labels = []
+    for side, label in (("away", "Road B2B"), ("home", "Home B2B")):
+        value = game.get(f"{side}_back_to_back")
+        if value is True or value == "True":
+            labels.append(f"{game[side]}: {label}")
+        elif value not in (False, "False"):
+            labels.append(f"{game[side]}: unknown")
+    return ", ".join(labels) if labels else "1d+"
+
+
 def forecast(games, start, end, lines, as_of=None, inputs=None):
     by_day = defaultdict(list)
     for game in games:
         by_day[game["date"]].append(game)
 
     history = defaultdict(lambda: deque(maxlen=WINDOW))
+    season_history = defaultdict(list)
+    b2b_history = defaultdict(list)
     league = deque()
     team_xg = defaultdict(list)
     xg_league = deque()
@@ -144,6 +196,14 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
             history[game["awayTeam"]["id"]].append((ratings_through, away, home))
             history[game["homeTeam"]["id"]].append((ratings_through, home, away))
             season = game["id"] // 1_000_000
+            previous = scheduled_team_ids(by_day.get(
+                (date.fromisoformat(ratings_through) - timedelta(days=1)).isoformat(), ()), season, True)
+            for side, opponent in (("awayTeam", "homeTeam"), ("homeTeam", "awayTeam")):
+                team = game[side]
+                result_pair = (team["score"], game[opponent]["score"])
+                season_history[season, team["id"]].append(result_pair)
+                if team["id"] in previous:
+                    b2b_history[season, team["id"]].append(result_pair)
             for team_id, stats in underlying_stats.get(game["id"], {}).items():
                 metric_history[season, team_id].append(stats)
             team_pair = team_stats.get(game["id"], {})
@@ -165,8 +225,6 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
         average_home = sum(home for _, _, home in league) / len(league)
         average = (average_away + average_home) / 2
         previous_date = (game_date - timedelta(days=1)).isoformat()
-        yesterday = {g[side]["id"] for g in by_day.get(previous_date, ())
-                     if scores(g) is not None for side in ("awayTeam", "homeTeam")}
         if len(xg_league) >= nhl_inputs.MIN_LEAGUE_GAMES:
             n = len(xg_league)
             league_xg = (
@@ -212,8 +270,34 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
             season = game["id"] // 1_000_000
             away_xg = team_xg[season, away_team["id"]]
             home_xg = team_xg[season, home_team["id"]]
+            completed_only = as_of is None or date.fromisoformat(previous_date) < as_of.astimezone(EASTERN).date()
+            yesterday = scheduled_team_ids(by_day.get(previous_date, ()), season, completed_only)
             away_back_to_back = away_team["id"] in yesterday
             home_back_to_back = home_team["id"] in yesterday
+            split_lists = [b2b_history[season, team["id"]] for team in (away_team, home_team)]
+            rest_fields = {}
+            for side, sample in zip(("away", "home"), split_lists):
+                gf, ga = b2b_split(sample)
+                rest_fields.update({f"{side}_b2b_games": len(sample), f"{side}_b2b_gf_per_game": gf,
+                                    f"{side}_b2b_ga_per_game": ga})
+            for side in ("away", "home"):
+                selection = goalie_choices.get((game["id"], f"{side}Team"))
+                if selection:
+                    player, name, rating, status = selection[:4]
+                    backup = selection[4] if len(selection) > 4 else status == "PROJECTED_BACKUP"
+                    goalie_fields.update({
+                        f"{side}_selected_goalie": name, f"{side}_goalie_player_id": player,
+                        f"{side}_goalie_status": status, f"{side}_goalie_gsax_per60_adjustment": rating,
+                        f"{side}_goalie_is_backup": backup,
+                    })
+            b2b_changes, fatigue = b2b_adjustments(
+                away_back_to_back, home_back_to_back, *split_lists,
+                season_history[season, away_team["id"]], season_history[season, home_team["id"]],
+                goalie_fields.get("away_goalie_is_backup", False), goalie_fields.get("home_goalie_is_backup", False))
+            if inputs is None:
+                b2b_changes, fatigue = [0., 0.], [0., 0.]
+            rest_fields.update(away_b2b_adjustment=b2b_changes[0], home_b2b_adjustment=b2b_changes[1],
+                               away_b2b_fatigue=fatigue[0], home_b2b_fatigue=fatigue[1])
             recent_ok = (xg_league and date.fromisoformat(xg_league[-1][0])
                          >= game_date - timedelta(days=14))
             if (len(xg_league) >= nhl_inputs.MIN_LEAGUE_GAMES and recent_ok
@@ -225,7 +309,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                     season_inputs.append([current] if current else history_xg)
                     selection = goalie_choices.get((game["id"], f"{side}Team"))
                     if selection:
-                        player, name, rating, status = selection
+                        player, name, rating, status = selection[:4]
                         goalie_fields.update({
                             f"{side}_selected_goalie": name,
                             f"{side}_goalie_player_id": player,
@@ -265,13 +349,6 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                 for side, metrics in (("away", away_metrics), ("home", home_metrics)):
                     if metrics:
                         metric_fields.update({f"{side}_{key}": value for key, value in metrics.items()})
-                    selection = goalie_choices.get((game["id"], f"{side}Team"))
-                    if selection:
-                        player, name, rating, status = selection
-                        goalie_fields.update({
-                            f"{side}_selected_goalie": name, f"{side}_goalie_player_id": player,
-                            f"{side}_goalie_status": status, f"{side}_goalie_gsax_per60_adjustment": rating,
-                        })
                 if ready:
                     rates, components = nhl_inputs.metric_scoring_rates(
                         baseline_rates, away_metrics, home_metrics, league_metrics, (average_away, average_home))
@@ -280,8 +357,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                 else:
                     rates = list(baseline_rates)
                     scoring_source = "V2.5 score baseline fallback: insufficient prior metrics"
-                rates[0] += nhl_inputs.BACK_TO_BACK_GOALS * home_back_to_back
-                rates[1] += nhl_inputs.BACK_TO_BACK_GOALS * away_back_to_back
+                rates = [max(.2, rate + adjustment) for rate, adjustment in zip(rates, b2b_changes)]
                 no_goalie_model = distribution(*rates)
                 adjustments = []
                 for side in ("away", "home"):
@@ -317,9 +393,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                 rows.append({
                     "version": PRIMARY_VERSION if inputs is not None else VERSION,
                     "away_back_to_back": away_back_to_back, "home_back_to_back": home_back_to_back,
-                    "away_b2b_goal_bonus": nhl_inputs.BACK_TO_BACK_GOALS * home_back_to_back if inputs else 0,
-                    "home_b2b_goal_bonus": nhl_inputs.BACK_TO_BACK_GOALS * away_back_to_back if inputs else 0,
-                    "scoring_source": scoring_source, **goalie_fields, **metric_fields,
+                    "scoring_source": scoring_source, **goalie_fields, **metric_fields, **rest_fields,
                     "game_id": game["id"], "date": day,
                     "start_et": kickoff.astimezone(EASTERN).isoformat(),
                     "ratings_through": ratings_through,
@@ -500,7 +574,11 @@ def market_board(rows, sides=("over", "under")):
         "scoring_source": row["scoring_source"],
         "shrunk_goalie_projected_total": row["shrunk_goalie_projected_total"],
         "shrunk_goalie_probability": row[f"shrunk_goalie_p_{side}"],
-        "away_b2b_goal_bonus": row["away_b2b_goal_bonus"], "home_b2b_goal_bonus": row["home_b2b_goal_bonus"],
+        **{key: row.get(key) for key in ("away_back_to_back", "home_back_to_back",
+           "away_b2b_games", "home_b2b_games", "away_b2b_gf_per_game", "home_b2b_gf_per_game",
+           "away_b2b_ga_per_game", "home_b2b_ga_per_game", "away_b2b_adjustment",
+           "home_b2b_adjustment", "away_b2b_fatigue", "home_b2b_fatigue",
+           "away_goalie_is_backup", "home_goalie_is_backup")},
         "away_selected_goalie": row.get("away_selected_goalie"),
         "away_goalie_status": row.get("away_goalie_status"),
         "home_selected_goalie": row.get("home_selected_goalie"),
@@ -773,8 +851,8 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
     if main_lines:
         page.extend([
             "",
-            "| Start ET | Matchup | Away Proj Goals | Home Proj Goals | Projected goals | Side | FanDuel odds | Simple baseline % | Matchup model % | Market Win % | 3-Way Win % | Decision |",
-            "|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|",
+            "| Start ET | Matchup | Rest / Caution | Away Proj Goals | Home Proj Goals | Projected goals | Side | FanDuel odds | Simple baseline % | Matchup model % | Market Win % | 3-Way Win % | Decision |",
+            "|---|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|",
         ])
 
     candidates = []
@@ -794,7 +872,7 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
             price_text = f"{int(price):+d}" if implied_probability(price) is not None else "—"
             three_way = game.get(f"{side}_three_way_win_probability")
             tier = game[f"{side}_tier"]
-            cells = (start, matchup, *goal_cells, f"{game['projected_total']:.2f}", pick, price_text,
+            cells = (start, matchup, rest_caution(game), *goal_cells, f"{game['projected_total']:.2f}", pick, price_text,
                      percent(game[f"baseline_p_{side}"]), percent(game[f"p_{side}"]),
                      percent(game.get(f"{side}_market_win_probability")), percent(three_way), tier)
             page.append("| " + " | ".join(cells) + " |")

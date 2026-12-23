@@ -84,9 +84,10 @@ def report_boards(text, source):
         if not line.startswith("|"):
             continue
         cells = [cell.strip() for cell in line.strip("|").split("|")]
-        if len(cells) != 10 or not re.fullmatch(r"[A-Z]+ @ [A-Z]+", cells[1]):
+        if len(cells) not in (10, 12, 13) or not re.fullmatch(r"[A-Z]+ @ [A-Z]+", cells[1]):
             continue
-        match = re.fullmatch(r"(Over|Under)\s+(\d+(?:\.\d+)?)", cells[3], re.IGNORECASE)
+        side_index = {10: 3, 12: 5, 13: 6}[len(cells)]
+        match = re.fullmatch(r"(Over|Under)\s+(\d+(?:\.\d+)?)", cells[side_index], re.IGNORECASE)
         if not match:
             continue
         start = datetime.combine(day, datetime.strptime(cells[0].removesuffix(" (locked)"), "%I:%M %p").time(), EASTERN)
@@ -98,7 +99,7 @@ def report_boards(text, source):
         entry = groups.setdefault(key, {"start": start, "line": line_value, "decisions": {}})
         if entry["line"] != line_value or entry["start"] != start or side in entry["decisions"]:
             raise ValueError(f"Conflicting report rows in {source}: {key}")
-        entry["decisions"][side] = cells[9].upper()
+        entry["decisions"][side] = cells[-1].upper()
     for (away, home), entry in groups.items():
         yield Board(day, away, home, entry["start"], observed, entry["line"],
                     (entry["decisions"].get("over", ""), entry["decisions"].get("under", "")), source)

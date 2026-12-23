@@ -58,6 +58,17 @@ Last updated **2026-12-16 07:10 PM EST**
         self.assertEqual(len(boards), 1)
         self.assertEqual(boards[0].decisions, ("PASS", "PLAY"))
 
+    def test_published_report_with_rest_column(self):
+        text = """# NHL V2.5 picks — 2026-12-16
+Last updated **2026-12-16 05:10 PM EST**
+| 7:00 PM | LAK @ NJD | LAK: Road B2B | 3.00 | 3.20 | 6.35 | Over 5.5 | -110 | 55% | 55% | 55% | 55% | PLAY |
+| 7:00 PM | LAK @ NJD | LAK: Road B2B | 3.00 | 3.20 | 6.35 | Under 5.5 | -110 | 45% | 45% | 45% | 45% | PASS |
+"""
+        boards = list(g.report_boards(text, "history"))
+        self.assertEqual(len(boards), 1)
+        self.assertEqual(boards[0].line, Decimal("5.5"))
+        self.assertEqual(boards[0].decisions, ("PLAY", "PASS"))
+
     def test_espn_finals_and_pending_games(self):
         def competitor(where, abbreviation, score):
             return {"homeAway": where, "team": {"abbreviation": abbreviation}, "score": str(score)}

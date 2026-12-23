@@ -6,7 +6,9 @@ Python model for regular-season NHL game totals. It generates independent scorin
 
 ## Run on GitHub
 
-Open **Actions → NHL Over Model → Run workflow**. Choose **backtest** for a historical report or **daily** for the upcoming slate and grades of archived forecasts. Dates are Eastern time. Backtest defaults to October 7, 2025 through yesterday. Daily defaults to today's remaining games. Download **nhl-over-reports** from the run summary. The scheduled workflow runs at 10:30 a.m., noon, 6:00 p.m., and 6:30 p.m. Eastern. Main-branch daily forecasts with games are saved in `archive/` and graded on subsequent runs.
+Open **Actions → NHL Over Model → Run workflow**. Choose **backtest** for a historical report or **daily** for the upcoming slate and grades of archived forecasts. Dates are Eastern time. Backtest defaults to October 7, 2025 through yesterday. Daily defaults to today's remaining games. Download **nhl-over-reports** from the run summary. The scheduled workflow runs at 10:43 a.m., 12:13 p.m., 6:13 p.m., and 6:43 p.m. Eastern. Main-branch daily forecasts with games are saved in `archive/` and graded on subsequent runs.
+
+After a successful main-branch daily publication, the workflow sends a `model-updated` repository dispatch to Cross-Sport-Parlay-Builder. Configure the `GH_PAT` Actions secret with access to that repository and permission to dispatch workflows (Contents: read and write for a fine-grained token). The default `GITHUB_TOKEN` is scoped to this repository; if the available token cannot access the builder, the workflow warns and continues.
 
 ## Run locally
 

@@ -9,7 +9,9 @@ on:
       - nhl_automation.py
       - test_model.py
       - test_grade_nhl.py
+      - test_dispatch_parlay.py
       - requirements.txt
+      - .github/scripts/dispatch-parlay.sh
       - .github/workflows/nhl-model.yml
   workflow_dispatch:
     inputs:
@@ -25,13 +27,13 @@ on:
         description: Optional end date (YYYY-MM-DD)
         type: string
   schedule:
-    - cron: '30 10 * * *'
+    - cron: '43 10 * * *'
       timezone: America/New_York
-    - cron: '0 12 * * *'
+    - cron: '13 12 * * *'
       timezone: America/New_York
-    - cron: '0 18 * * *'
+    - cron: '13 18 * * *'
       timezone: America/New_York
-    - cron: '30 18 * * *'
+    - cron: '43 18 * * *'
       timezone: America/New_York
 
 permissions:
@@ -154,3 +156,8 @@ jobs:
             if git push origin HEAD:main; then exit 0; fi
           done
           exit 1
+      - name: Notify cross-sport parlay builder
+        if: github.ref_name == 'main' && (github.event_name == 'push' || github.event_name == 'schedule' || inputs.mode == 'daily')
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/dispatch-parlay.sh

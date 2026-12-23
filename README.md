@@ -14,7 +14,7 @@ Install with `python -m pip install -r requirements.txt`. Run `python model.py b
 
 ## Performance grading
 
-The [performance report](results/NHL_PERFORMANCE.md) and [settled ledger](data/nhl_settled_log.csv) are rebuilt daily at 8:20 a.m. Eastern by the Grade NHL picks workflow, or manually with `python grade_nhl.py`. Full Git history and network access to ESPN are required. The latest pregame decision for each date and matchup supersedes earlier decisions, including when it changes to PASS; hypothetical lines are excluded. The ledger includes pending games and combines model versions, unlike the separate first-publication V2.4 live record. Win rates exclude pushes and pending games; the seven-day period ends yesterday, and the season begins July 1.
+The [performance report](results/NHL_PERFORMANCE.md) and [settled ledger](data/nhl_settled_log.csv) are rebuilt daily at 8:20 a.m. Eastern and after successful main-branch NHL Over Model runs, or manually with `python grade_nhl.py`. Full Git history and network access to ESPN are required. The latest pregame decision for each date and matchup supersedes earlier decisions, including when it changes to PASS; hypothetical lines are excluded. The ledger includes pending games and combines model versions, unlike the separate first-publication V2.4 live record. The V2.5 section lists graded picks with away–home final scores, including completed games today. Win rates exclude pushes and pending games; the seven-day period ends yesterday, and the season begins July 1.
 
 ## Model and validation
 

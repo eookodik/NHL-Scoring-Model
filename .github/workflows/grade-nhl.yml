@@ -6,6 +6,10 @@ on:
     # 8:20 a.m. Eastern: 13:20 UTC in EST, 12:20 UTC in EDT.
     - cron: '20 13 * * *'
     - cron: '20 12 * * *'
+  workflow_run:
+    workflows: ['NHL Over Model']
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
@@ -16,7 +20,7 @@ concurrency:
 
 jobs:
   grade:
-    if: github.ref_name == 'main'
+    if: github.ref_name == 'main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

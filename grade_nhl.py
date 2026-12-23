@@ -43,6 +43,7 @@ class Board:
     line: Decimal
     decisions: tuple
     source: str
+    version: str = ""
 
     @property
     def key(self):
@@ -69,7 +70,7 @@ def archive_boards(folder):
                     continue
                 yield Board(date.fromisoformat(row["date"]), team(row["away"]),
                             team(row["home"]), start, observed, Decimal(row["line"]),
-                            (over, under), str(path.relative_to(ROOT)))
+                            (over, under), str(path.relative_to(ROOT)), row.get("version", "").lower())
 
 
 def report_boards(text, source):
@@ -78,6 +79,8 @@ def report_boards(text, source):
     if not heading or not updated:
         raise ValueError(f"Unrecognized published report header: {source}")
     day = date.fromisoformat(heading.group(1))
+    version_match = re.search(r"\bv(\d+\.\d+)\b", heading.group(0), re.IGNORECASE)
+    version = f"v{version_match.group(1)}" if version_match else ""
     observed = datetime.strptime(updated.group(1), "%Y-%m-%d %I:%M %p").replace(tzinfo=EASTERN)
     groups = {}
     for line in text.splitlines():
@@ -102,7 +105,7 @@ def report_boards(text, source):
         entry["decisions"][side] = cells[-1].upper()
     for (away, home), entry in groups.items():
         yield Board(day, away, home, entry["start"], observed, entry["line"],
-                    (entry["decisions"].get("over", ""), entry["decisions"].get("under", "")), source)
+                    (entry["decisions"].get("over", ""), entry["decisions"].get("under", "")), source, version)
 
 
 def historical_reports():
@@ -174,7 +177,7 @@ def build_rows(picks, today, fetch=fetch_finals):
             "tier": tier, "away_score": score[0] if score else "",
             "home_score": score[1] if score else "",
             "result": grade(sum(score), board.line, side) if score else "PENDING",
-            "source": board.source,
+            "source": board.source, "version": board.version,
         })
     return rows
 
@@ -206,6 +209,16 @@ def performance(rows, today):
             pct = f"{counts['WIN'] / decided:.1%}" if decided else "—"
             out.append(f"| {label} | {counts['WIN']} | {counts['LOSS']} | {counts['PUSH']} | {counts['PENDING']} | {pct} |")
         out.append("")
+    out.extend(["## Current V2.5 model", "",
+                "Graded V2.5 picks, including completed games today. Final scores are away–home.", "",
+                "| Date | Matchup | Pick | Final | Result |",
+                "|---|---|---|---|---|"])
+    symbols = {"WIN": "✅", "LOSS": "❌", "PUSH": "PUSH"}
+    for row in rows:
+        if row.get("version") == "v2.5" and row["result"] in symbols:
+            out.append(f"| {row['date']} | {row['matchup']} | {row['side']} {row['line']} | "
+                       f"{row['away_score']}-{row['home_score']} | {symbols[row['result']]} |")
+    out.append("")
     out.append("[Detailed ledger](../data/nhl_settled_log.csv)")
     return "\n".join(out) + "\n"
 
@@ -220,7 +233,8 @@ def main():
     ledger.parent.mkdir(parents=True, exist_ok=True)
     with ledger.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=("date", "matchup", "start_et", "decision_at", "side",
-                                                    "line", "tier", "away_score", "home_score", "result", "source"))
+                                                    "line", "tier", "away_score", "home_score", "result", "source",
+                                                    "version"), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     (ROOT / "results" / "NHL_PERFORMANCE.md").write_text(performance(rows, today), encoding="utf-8")

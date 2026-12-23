@@ -68,6 +68,7 @@ Last updated **2026-12-16 05:10 PM EST**
         self.assertEqual(len(boards), 1)
         self.assertEqual(boards[0].line, Decimal("5.5"))
         self.assertEqual(boards[0].decisions, ("PLAY", "PASS"))
+        self.assertEqual(boards[0].version, "v2.5")
 
     def test_espn_finals_and_pending_games(self):
         def competitor(where, abbreviation, score):
@@ -100,6 +101,20 @@ Last updated **2026-12-16 05:10 PM EST**
         last_seven = result.split("## Last 7 Days")[1].split("## Season-to-Date")[0]
         self.assertIn("| All picks | 1 | 0 | 1 | 1 | 100.0% |", last_seven)
         self.assertIn("| LEAN | 0 | 1 | 0 | 0 | 0.0% |", result.split("## Season-to-Date")[1])
+
+    def test_v25_section_lists_only_graded_v25_picks_with_final_scores(self):
+        boards = [
+            (self.board(version="v2.5"), "Over", "PLAY"),
+            (self.board(away="NYR", home="PHI", version="v2.5"), "Under", "LEAN"),
+            (self.board(away="STL", home="TBL", version="v2.4"), "Over", "PLAY"),
+        ]
+        finals = {("LAK", "NJD"): (0, 7), ("STL", "TBL"): (2, 1)}
+        rows = g.build_rows(boards, date(2026, 12, 16), lambda _: finals)
+        section = g.performance(rows, date(2026, 12, 16)).split("## Current V2.5 model")[1]
+        self.assertIn("| Date | Matchup | Pick | Final | Result |", section)
+        self.assertIn("| 2026-12-16 | LAK @ NJD | Over 6.5 | 0-7 | ✅ |", section)
+        self.assertNotIn("NYR @ PHI", section)
+        self.assertNotIn("STL @ TBL", section)
 
 
 if __name__ == "__main__":

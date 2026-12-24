@@ -1,36 +1,36 @@
 # NHL Performance
 
-As of 2026-12-23 ET. Periods end yesterday; the season starts July 1.
+As of 2026-12-24 ET. Periods end yesterday; the season starts July 1.
 
 Latest pre-puck-drop decision per date and matchup from archived FanDuel main lines and published report history. A final PASS removes an earlier pick. Early single-tier archives represent Overs. Model versions are combined; this is separate from the official V2.4 live record.
 
 Scores: ESPN NHL scoreboard, including overtime and shootouts. Win % = wins / (wins + losses); pushes and pending games are excluded. Pending includes unmatched, postponed, or unfinished games.
 
-## Last Night (2026-12-22 to 2026-12-22)
+## Last Night (2026-12-23 to 2026-12-23)
 
 | Breakdown | Wins | Losses | Pushes | Pending | Win % |
 |---|---:|---:|---:|---:|---:|
-| All picks | 1 | 1 | 0 | 0 | 50.0% |
-| TOP PLAY | 0 | 1 | 0 | 0 | 0.0% |
-| PLAY | 1 | 0 | 0 | 0 | 100.0% |
+| All picks | 0 | 0 | 0 | 0 | — |
+| TOP PLAY | 0 | 0 | 0 | 0 | — |
+| PLAY | 0 | 0 | 0 | 0 | — |
 | STRONG LEAN | 0 | 0 | 0 | 0 | — |
 | LEAN | 0 | 0 | 0 | 0 | — |
-| Overs | 1 | 1 | 0 | 0 | 50.0% |
+| Overs | 0 | 0 | 0 | 0 | — |
 | Unders | 0 | 0 | 0 | 0 | — |
 
-## Last 7 Days (This Week) (2026-12-16 to 2026-12-22)
+## Last 7 Days (This Week) (2026-12-17 to 2026-12-23)
 
 | Breakdown | Wins | Losses | Pushes | Pending | Win % |
 |---|---:|---:|---:|---:|---:|
-| All picks | 7 | 4 | 0 | 0 | 63.6% |
+| All picks | 6 | 4 | 0 | 0 | 60.0% |
 | TOP PLAY | 0 | 2 | 0 | 0 | 0.0% |
-| PLAY | 7 | 2 | 0 | 0 | 77.8% |
+| PLAY | 6 | 2 | 0 | 0 | 75.0% |
 | STRONG LEAN | 0 | 0 | 0 | 0 | — |
 | LEAN | 0 | 0 | 0 | 0 | — |
-| Overs | 5 | 2 | 0 | 0 | 71.4% |
+| Overs | 4 | 2 | 0 | 0 | 66.7% |
 | Unders | 2 | 2 | 0 | 0 | 50.0% |
 
-## Season-to-Date (2026-07-01 to 2026-12-22)
+## Season-to-Date (2026-07-01 to 2026-12-23)
 
 | Breakdown | Wins | Losses | Pushes | Pending | Win % |
 |---|---:|---:|---:|---:|---:|

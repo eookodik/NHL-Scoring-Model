@@ -271,6 +271,11 @@ def recent_goalie_games(games, goalie_games, today):
 def daily_goalies(frame, games, slate, today, goalie_games=None):
     teams, players = goalie_ratings(frame)
     recent = recent_goalie_games(games, goalie_games or {}, today)
+    rates60 = defaultdict(list)
+    for (season, _), values in recent.items():
+        hours = sum(seconds for _, seconds in values) / 3600
+        if len(values) >= 3 and hours > 0:
+            rates60[season].append(sum(gsax for gsax, _ in values) / hours)
     save_percentages = {}
     for row in frame.itertuples():
         shots = getattr(row, "ongoal", None)
@@ -310,9 +315,13 @@ def daily_goalies(frame, games, slate, today, goalie_games=None):
                       and item[0] != depth[0][2][0]
                       and any(entry[2][0] == item[0] for entry in depth[1:]))
             games10 = recent.get((game["id"] // 1_000_000, item[0]), [])
+            seconds10 = sum(seconds for _, seconds in games10)
+            gsax60 = sum(gsax for gsax, _ in games10) * 3600 / seconds10 if seconds10 > 0 else None
+            rank = (1 + sum(value > gsax60 for value in rates60.get(game["id"] // 1_000_000, ()))
+                    if gsax60 is not None else None)
             selections[game["id"], side] = (*item, status, backup, save_percentages.get(item[0]),
                                              sum(gsax for gsax, _ in games10) if games10 else None,
-                                             sum(seconds for _, seconds in games10), len(games10))
+                                             seconds10, len(games10), gsax60, rank)
     return selections
 
 

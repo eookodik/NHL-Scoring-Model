@@ -53,5 +53,6 @@ Graded V2.5 picks, including completed games today. Final scores are away–home
 | 2026-12-20 | DAL @ WPG | Over 5.5 | 5-3 | ✅ |
 | 2026-12-22 | STL @ TBL | Over 5.5 | 2-1 | ❌ |
 | 2026-12-22 | TOR @ DET | Over 5.5 | 3-6 | ✅ |
+| 2026-12-26 | TBL @ FLA | Over 5.5 | 1-4 | ❌ |
 
 [Detailed ledger](../data/nhl_settled_log.csv)

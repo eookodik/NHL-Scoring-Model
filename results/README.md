@@ -1,6 +1,6 @@
 # NHL V2.5 picks — 2026-12-27
 
-Last updated **2026-12-27 03:00 PM EST**
+Last updated **2026-12-27 04:26 PM EST**
 
 Source: FanDuel main totals via The Odds API. Pregame snapshot.
 
@@ -16,8 +16,8 @@ Standard FanDuel main lines available for **6 of 6** upcoming games. Locked game
 | 3:00 PM (locked) | PHI @ CHI | 1d+ | 3.37 | 2.54 | 6.06 | Under 5.5 | +110 | 43.46% | 46.14% | 45.40% | 45.00% | PASS — NON_TARGET_TOTAL |
 | 5:00 PM | NYR @ STL | 1d+ | 2.90 | 3.51 | 6.56 | Over 6.5 | -106 | 45.49% | 50.69% | 49.13% | 48.44% | PASS — NON_TARGET_TOTAL [GOALIE_UNCONFIRMED] |
 | 5:00 PM | NYR @ STL | 1d+ | 2.90 | 3.51 | 6.56 | Under 6.5 | -114 | 54.51% | 49.31% | 50.87% | 51.56% | PASS — NON_TARGET_TOTAL |
-| 6:00 PM | EDM @ CBJ | CBJ: Home B2B | 3.27 | 1.92 | 5.34 | Over 5.5 | -138 | 56.54% | 41.69% | 55.14% | 51.12% | PASS [GOALIE_UNCONFIRMED] |
-| 6:00 PM | EDM @ CBJ | CBJ: Home B2B | 3.27 | 1.92 | 5.34 | Under 5.5 | +112 | 43.46% | 58.31% | 44.86% | 48.88% | PASS — NON_TARGET_TOTAL |
+| 6:00 PM | EDM @ CBJ | CBJ: Home B2B | 3.27 | 1.92 | 5.34 | Over 5.5 | -140 | 56.54% | 41.69% | 55.52% | 51.25% | PASS [GOALIE_UNCONFIRMED] |
+| 6:00 PM | EDM @ CBJ | CBJ: Home B2B | 3.27 | 1.92 | 5.34 | Under 5.5 | +114 | 43.46% | 58.31% | 44.48% | 48.75% | PASS — NON_TARGET_TOTAL |
 | 7:00 PM | DAL @ MTL | MTL: Home B2B | 2.70 | 2.24 | 5.12 | Over 5.5 | +108 | 56.54% | 37.31% | 45.80% | 46.55% | PASS [GOALIE_UNCONFIRMED] |
 | 7:00 PM | DAL @ MTL | MTL: Home B2B | 2.70 | 2.24 | 5.12 | Under 5.5 | -132 | 43.46% | 62.69% | 54.20% | 53.45% | PASS — NON_TARGET_TOTAL |
 | 7:00 PM | BOS @ NJD | BOS: Road B2B, NJD: Home B2B | 2.27 | 3.68 | 6.09 | Over 6.5 | -128 | 45.49% | 42.68% | 53.39% | 47.18% | PASS — NON_TARGET_TOTAL [GOALIE_UNCONFIRMED] |

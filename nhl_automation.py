@@ -77,13 +77,13 @@ def fan_duel_payload():
     if not key:
         odds_health({}, "API key missing")
         return []
-    params = urlencode({"apiKey": key, "regions": "us", "markets": "totals",
+    params = urlencode({"apiKey": key, "regions": "us", "markets": "totals,h2h",
                         "bookmakers": "fanduel", "oddsFormat": "american"})
     request = Request(f"{ODDS_URL}?{params}", headers={"User-Agent": "NHL-Scoring-Model/2.4"})
     try:
         with urlopen(request, timeout=20) as response:
             payload = json.load(response)
-            odds_health(response.headers, "FanDuel totals")
+            odds_health(response.headers, "FanDuel totals and moneylines")
             return payload
     except HTTPError as error:
         odds_health(error.headers or {}, f"HTTP {error.code}")
@@ -131,6 +131,49 @@ def match_quotes(events, games, as_of):
                     quotes[game_id] = (line, "fanduel_main", int(over_odds), quote_time.isoformat(),
                                        "The Odds API / FanDuel", int(under_odds))
     return {game_id: [quote] for game_id, quote in quotes.items()}
+
+
+def match_moneylines(events, games, as_of):
+    quotes = {}
+    for event in events:
+        start = parse_time(event["commence_time"])
+        candidates = [g for g in games if team_matches(event["away_team"], g["awayTeam"])
+                      and team_matches(event["home_team"], g["homeTeam"])
+                      and abs((parse_time(g["startTimeUTC"]) - start).total_seconds()) <= 7200]
+        if len(candidates) != 1:
+            continue
+        game = candidates[0]
+        cutoff = min(start, parse_time(game["startTimeUTC"]), as_of)
+        if as_of >= min(start, parse_time(game["startTimeUTC"])) or game["gameState"] not in {"FUT", "PRE"}:
+            continue
+        for book in event["bookmakers"]:
+            if book["key"] != "fanduel":
+                continue
+            for market in book["markets"]:
+                if market["key"] != "h2h":
+                    continue
+                timestamp = market.get("last_update") or book.get("last_update")
+                if not timestamp or parse_time(timestamp) >= cutoff:
+                    continue
+                outcomes = market["outcomes"]
+                if len(outcomes) != 2:
+                    continue
+                prices = {}
+                for side in ("awayTeam", "homeTeam"):
+                    matches = [o for o in outcomes if team_matches(o["name"], game[side])]
+                    if len(matches) != 1:
+                        break
+                    price = matches[0]["price"]
+                    if not isinstance(price, (int, float)) or not isfinite(price) or abs(price) < 100 or price != int(price):
+                        break
+                    prices[side] = int(price)
+                if len(prices) != 2:
+                    continue
+                game_id = str(game["id"])
+                if game_id not in quotes or parse_time(timestamp) > parse_time(quotes[game_id]["quoted_at"]):
+                    quotes[game_id] = {"away_moneyline": prices["awayTeam"], "home_moneyline": prices["homeTeam"],
+                                       "quoted_at": timestamp}
+    return quotes
 
 
 def summary_frames(season):
@@ -213,8 +256,28 @@ def official_starters(game):
     return {side: next(iter(ids)) for side, ids in candidates.items() if len(ids) == 1}
 
 
-def daily_goalies(frame, games, slate, today):
+def recent_goalie_games(games, goalie_games, today):
+    history = defaultdict(list)
+    for game in sorted(games, key=lambda g: (g["date"], g["startTimeUTC"], g["id"])):
+        if game["date"] >= today or game["gameState"] not in {"FINAL", "OFF"}:
+            continue
+        season = game["id"] // 1_000_000
+        for player, seconds, gsax in goalie_games.get(game["id"], ()):
+            if isfinite(seconds) and seconds > 0 and isfinite(gsax):
+                history[season, player].append((gsax, seconds))
+    return {key: values[-10:] for key, values in history.items()}
+
+
+def daily_goalies(frame, games, slate, today, goalie_games=None):
     teams, players = goalie_ratings(frame)
+    recent = recent_goalie_games(games, goalie_games or {}, today)
+    save_percentages = {}
+    for row in frame.itertuples():
+        shots = getattr(row, "ongoal", None)
+        goals = row.goals
+        if (shots is not None and isfinite(shots) and isfinite(goals)
+                and shots > 0 and 0 <= goals <= shots):
+            save_percentages[int(row.playerId)] = (shots - goals) / shots
     by_day = defaultdict(set)
     for g in games:
         states = ({"OFF", "FINAL"} if g["date"] < today else
@@ -246,7 +309,10 @@ def daily_goalies(frame, games, slate, today):
             backup = (bool(depth) and item[0] is not None
                       and item[0] != depth[0][2][0]
                       and any(entry[2][0] == item[0] for entry in depth[1:]))
-            selections[game["id"], side] = (*item, status, backup)
+            games10 = recent.get((game["id"] // 1_000_000, item[0]), [])
+            selections[game["id"], side] = (*item, status, backup, save_percentages.get(item[0]),
+                                             sum(gsax for gsax, _ in games10) if games10 else None,
+                                             sum(seconds for _, seconds in games10), len(games10))
     return selections
 
 

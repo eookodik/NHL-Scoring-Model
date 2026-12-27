@@ -2,6 +2,8 @@
 
 Last updated **2026-12-26 09:50 PM EST**
 
+This is the original pregame snapshot; the new per-team floors and confirmed-goalie adjustments apply to subsequent publications, not retroactively to these locked decisions. New reports show the 2.65 (Over 5.5) and 2.95 (Over 6.5) per-team floors and confirmed-goalie adjustments.
+
 Source: FanDuel main totals via The Odds API. Pregame snapshot.
 
 Standard FanDuel main lines available for **3 of 3** upcoming games. Locked games: **8**.

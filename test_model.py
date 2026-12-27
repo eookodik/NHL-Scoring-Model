@@ -85,13 +85,14 @@ class BackToBackTests(unittest.TestCase):
             dict(team="LAK", playerId=2, name="Backup", xGoals=5., goals=5., icetime=18000., games_played=5),
         ])
         prior = {"id": 2026020001, "date": "2026-12-20", "gameState": "FUT",
+                 "startTimeUTC": "2026-12-20T23:00:00Z",
                  "awayTeam": {"id": 1, "abbrev": "LAK"}, "homeTeam": {"id": 2, "abbrev": "NJD"}}
         game = {**prior, "id": 2026020002, "date": "2026-12-21"}
         selections = nhl_automation.daily_goalies(frame, [prior, game], [game], "2026-12-20")
-        self.assertEqual(selections[game["id"], "awayTeam"][3:], ("PROJECTED_BACKUP", True))
+        self.assertEqual(selections[game["id"], "awayTeam"][3:5], ("PROJECTED_BACKUP", True))
         with patch.object(nhl_automation, "official_starters", return_value={"awayTeam": 2}):
             selections = nhl_automation.daily_goalies(frame, [game], [game], "2026-12-21")
-        self.assertEqual(selections[game["id"], "awayTeam"][3:], ("NHL_CONFIRMED", True))
+        self.assertEqual(selections[game["id"], "awayTeam"][3:5], ("NHL_CONFIRMED", True))
 
     def test_over_65_threshold_uses_adjusted_team_goals(self):
         games, _ = UnderlyingMetricsTests().fixture()
@@ -101,7 +102,8 @@ class BackToBackTests(unittest.TestCase):
         target = games[-1]
         day = date.fromisoformat(target["date"])
         observed = datetime.combine(day, datetime.min.time(), timezone.utc)
-        choices = {(target["id"], "homeTeam"): (99, "Goalie", .15, "NHL_CONFIRMED")}
+        choices = {(target["id"], "homeTeam"): (99, "Goalie", .15, "NHL_CONFIRMED", False,
+                                                 .92, 0., 36000., 10)}
         def decision():
             rows = model.forecast(games, day, day, {}, observed, ({}, {}, choices, {}, {}))
             row = next(row for row in rows if row["line"] == 6.5)
@@ -114,7 +116,8 @@ class BackToBackTests(unittest.TestCase):
         self.assertLess(tired["away_reg_goals"] + tired["home_reg_goals"], 6.55)
         self.assertEqual(tired["over_tier"], model.NON_TARGET_PASS)
         self.assertGreaterEqual(rested["away_reg_goals"] + rested["home_reg_goals"], 6.55)
-        self.assertEqual(rested["over_tier"], "PLAY")
+        self.assertLess(rested["home_reg_goals"], 2.95)
+        self.assertEqual(rested["over_tier"], model.NON_TARGET_PASS)
 
 
 class AntiSteamTests(unittest.TestCase):
@@ -126,7 +129,9 @@ class AntiSteamTests(unittest.TestCase):
             "over_american": -150, "under_american": 130,
             "p_over": .8, "p_under": .2, "p_push": 0.,
             "baseline_p_over": .7, "baseline_p_under": .3, "baseline_p_push": 0.,
-            "projected_total": 7., **changes,
+            "projected_total": 7., "away_reg_goals": 3.2, "home_reg_goals": 3.2,
+            "away_moneyline": -120, "home_moneyline": 110,
+            "away_bottom10_offense": False, "home_bottom10_offense": False, **changes,
         }
 
     def check(self, current, previous):
@@ -193,6 +198,109 @@ class AntiSteamTests(unittest.TestCase):
                 self.assertEqual(next(csv.DictReader(stream))["tier"], model.ANTI_STEAM_PASS)
 
 
+class GuardrailTests(unittest.TestCase):
+    def decision(self, **changes):
+        row = AntiSteamTests().row(**changes)
+        model.add_market_checks(row)
+        return row["over_tier"]
+
+    def test_floor_is_per_team_and_uses_unrounded_adjusted_rates(self):
+        self.assertEqual(self.decision(away_reg_goals=2.65), "TOP PLAY")
+        self.assertEqual(self.decision(away_reg_goals=2.6499, home_reg_goals=4.5), model.TEAM_FLOOR_PASS)
+        self.assertEqual(self.decision(away_reg_goals=None), model.TEAM_FLOOR_PASS)
+        self.assertEqual(self.decision(line=6.5, over_american=-110, under_american=110,
+                                       away_reg_goals=3.6, home_reg_goals=2.95), "PLAY")
+        self.assertEqual(self.decision(line=6.5, over_american=-110, under_american=110,
+                                       away_reg_goals=3.7, home_reg_goals=2.9499), model.NON_TARGET_PASS)
+
+    def test_favorite_trap_and_missing_inputs(self):
+        self.assertEqual(self.decision(away_moneyline=-190, home_bottom10_offense=True),
+                         model.FAVORITE_TRAP_PASS)
+        self.assertEqual(self.decision(home_moneyline=-250, away_bottom10_offense=True),
+                         model.FAVORITE_TRAP_PASS)
+        self.assertEqual(self.decision(away_moneyline=-189, home_bottom10_offense=True), "TOP PLAY")
+        self.assertEqual(self.decision(away_moneyline=-190, home_bottom10_offense=False), "TOP PLAY")
+        self.assertEqual(self.decision(away_moneyline=None), model.TRAP_DATA_PASS)
+        self.assertEqual(self.decision(home_bottom10_offense=None), model.TRAP_DATA_PASS)
+
+    def test_bottom_offense_uses_current_season_and_ties(self):
+        histories = {(2026, i): [(i, 1)] * 5 for i in range(32)}
+        histories[2026, 10] = [(9, 1)] * 5
+        histories[2025, 50] = [(0, 0)] * 5
+        self.assertEqual(model.bottom_offenses(histories, 2026), set(range(11)))
+        del histories[2026, 31]
+        self.assertIsNone(model.bottom_offenses(histories, 2026))
+
+    def test_both_confirmed_goalies_downgrade_one_tier(self):
+        goalies = dict(away_goalie_status="NHL_CONFIRMED", home_goalie_status="NHL_CONFIRMED",
+                       away_goalie_save_pct=.912, home_goalie_save_pct=.912)
+        self.assertEqual(self.decision(**goalies), "PLAY")
+        self.assertEqual(self.decision(**goalies, p_over=.53, baseline_p_over=.55,
+                                       over_american=-110, under_american=110), model.GOALIE_PASS)
+        self.assertEqual(self.decision(**{**goalies, "home_goalie_status": "PROJECTED_STARTER"}), "TOP PLAY")
+        self.assertEqual(self.decision(**{**goalies, "home_goalie_save_pct": .9119}), "TOP PLAY")
+        self.assertEqual(self.decision(**goalies, line=6.5, over_american=-110, under_american=110,
+                                       away_reg_goals=3.1, home_reg_goals=3.1), model.GOALIE_PASS)
+
+    def test_recent_goalie_inputs_cutoff_and_capped_combination(self):
+        games = [{"id": 2026020000 + n, "date": (date(2026, 12, 1) + timedelta(days=n)).isoformat(),
+                  "startTimeUTC": (date(2026, 12, 1) + timedelta(days=n)).isoformat() + "T23:00:00Z",
+                  "gameState": "FINAL"} for n in range(12)]
+        data = {game["id"]: [(1, 3600., float(n))] for n, game in enumerate(games)}
+        recent = nhl_automation.recent_goalie_games(games, data, "2026-12-12")
+        self.assertEqual([g for g, _ in recent[2026, 1]], list(map(float, range(1, 11))))
+        selection = (1, "Goalie", 0., "NHL_CONFIRMED", False, .92, 4., 36000., 10)
+        self.assertAlmostEqual(model.confirmed_goalie_adjustment(selection), .175)
+        self.assertEqual(model.confirmed_goalie_adjustment((*selection[:3], "PROJECTED_STARTER", *selection[4:])), 0.)
+        self.assertEqual(model.confirmed_goalie_adjustment((*selection[:5], .98, *selection[6:])), .2)
+
+    def test_confirmed_season_save_percentage_and_recent_appearances(self):
+        import pandas as pd
+        frame = pd.DataFrame([dict(team="LAK", playerId=1, name="Goalie", xGoals=20., goals=18.,
+                                   ongoal=200., icetime=36000., games_played=10)])
+        past = {"id": 2026020001, "date": "2026-12-17", "startTimeUTC": "2026-12-17T23:00:00Z",
+                "gameState": "FINAL", "awayTeam": {"id": 1, "abbrev": "LAK"},
+                "homeTeam": {"id": 2, "abbrev": "NJD"}}
+        game = {**past, "id": 2026020002, "date": "2026-12-18",
+                "startTimeUTC": "2026-12-18T23:00:00Z", "gameState": "FUT"}
+        with patch.object(nhl_automation, "official_starters", return_value={"awayTeam": 1}):
+            result = nhl_automation.daily_goalies(frame, [past, game], [game], "2026-12-18",
+                                                   {past["id"]: [(1, 3600., 1.5)]})
+        goalie = result[game["id"], "awayTeam"]
+        self.assertAlmostEqual(goalie[5], .91)
+        self.assertEqual(goalie[6:], (1.5, 3600., 1))
+        self.assertGreater(model.confirmed_goalie_adjustment(goalie), 0.)
+
+    def test_vetoed_picks_do_not_enter_published_feed(self):
+        row = AntiSteamTests().row(away_moneyline=-190, home_bottom10_offense=True)
+        model.add_market_checks(row)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            model.publish_daily_picks(path / "README.md", [row], date(2026, 12, 18),
+                                      datetime(2026, 12, 18, 22, 1, tzinfo=timezone.utc), 1, path)
+            report = (path / "README.md").read_text()
+            self.assertIn(model.FAVORITE_TRAP_PASS, report)
+            self.assertIn("2.65 goals per team", report)
+            self.assertIn("Confirmed goalie adjustments", report)
+            self.assertEqual(json.loads((path / "latest_picks.json").read_text()), [])
+
+    def test_moneylines_match_by_team_and_reject_post_start_quotes(self):
+        team = lambda ident, abbrev, name: {"id": ident, "abbrev": abbrev,
+                                            "commonName": {"default": name}}
+        game = {"id": 123, "gameState": "FUT", "startTimeUTC": "2026-12-18T23:00:00Z",
+                "awayTeam": team(1, "LAK", "Kings"), "homeTeam": team(2, "NJD", "Devils")}
+        event = {"away_team": "Los Angeles Kings", "home_team": "New Jersey Devils",
+                 "commence_time": game["startTimeUTC"], "bookmakers": [{"key": "fanduel", "markets": [
+                     {"key": "h2h", "last_update": "2026-12-18T20:00:00Z",
+                      "outcomes": [{"name": "New Jersey Devils", "price": 160},
+                                   {"name": "Los Angeles Kings", "price": -190}]}]}]}
+        now = datetime(2026, 12, 18, 21, tzinfo=timezone.utc)
+        quotes = nhl_automation.match_moneylines([event], [game], now)
+        self.assertEqual(quotes["123"]["away_moneyline"], -190)
+        event["bookmakers"][0]["markets"][0]["last_update"] = "2026-12-18T23:01:00Z"
+        self.assertEqual(nhl_automation.match_moneylines([event], [game], now), {})
+
+
 class UnderlyingMetricsTests(unittest.TestCase):
     def test_recency_weighting_uses_5v5_exposure_and_dated_pp_pk(self):
         old = (1, 2, 3, 4, 1800)
@@ -244,7 +352,8 @@ class UnderlyingMetricsTests(unittest.TestCase):
         observed = datetime.combine(day, datetime.min.time(), timezone.utc)
 
         def forecast(status, data=metrics):
-            choices = {(target["id"], "homeTeam"): (99, "Goalie", .15, status)}
+            choices = {(target["id"], "homeTeam"): (99, "Goalie", .15, status, False,
+                                                     .92, 0., 36000., 10)}
             summaries = {(2026, (day - timedelta(days=2)).isoformat()):
                          {side: {"pp_pct": .25, "pk_pct": .75} for side in (1, 2)},
                          (2026, day.isoformat()):
@@ -257,7 +366,7 @@ class UnderlyingMetricsTests(unittest.TestCase):
         self.assertEqual(confirmed["metrics_status"], "READY")
         self.assertAlmostEqual(projected["away_reg_goals"] - confirmed["away_reg_goals"], .15)
         self.assertEqual(projected["home_confirmed_goalie_adjustment"], 0.)
-        self.assertEqual(confirmed["home_confirmed_goalie_adjustment"], .15)
+        self.assertAlmostEqual(confirmed["home_confirmed_goalie_adjustment"], .15)
         changed = dict(metrics)
         for game in games[-2:]:
             changed[game["id"]] = {side: (100, 100, 100, 100, 30) for side in (1, 2)}
@@ -354,7 +463,7 @@ class UnderlyingMetricsTests(unittest.TestCase):
         self.assertEqual(check(home_reg_goals=2.9), model.NON_TARGET_PASS)
         self.assertEqual(check(over_american=-150), model.NON_TARGET_PASS)
         self.assertEqual(check(p_over=.5, baseline_p_over=.5), model.NON_TARGET_PASS)
-        self.assertEqual(check(away_reg_goals=4.05, home_reg_goals=2.5), "PLAY")
+        self.assertEqual(check(away_reg_goals=4.05, home_reg_goals=2.5), model.NON_TARGET_PASS)
         self.assertEqual(check(away_reg_goals=4.0, home_reg_goals=2.5), model.NON_TARGET_PASS)
 
     def test_team_goals_published_and_play_enters_feed(self):

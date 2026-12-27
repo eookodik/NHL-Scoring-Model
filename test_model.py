@@ -214,14 +214,34 @@ class GuardrailTests(unittest.TestCase):
                                        away_reg_goals=3.7, home_reg_goals=2.9499), model.NON_TARGET_PASS)
 
     def test_favorite_trap_and_missing_inputs(self):
-        self.assertEqual(self.decision(away_moneyline=-190, home_bottom10_offense=True),
-                         model.FAVORITE_TRAP_PASS)
-        self.assertEqual(self.decision(home_moneyline=-250, away_bottom10_offense=True),
-                         model.FAVORITE_TRAP_PASS)
-        self.assertEqual(self.decision(away_moneyline=-189, home_bottom10_offense=True), "TOP PLAY")
-        self.assertEqual(self.decision(away_moneyline=-190, home_bottom10_offense=False), "TOP PLAY")
+        self.assertEqual(self.decision(away_moneyline=-190, home_reg_goals=2.49), model.FAVORITE_TRAP_PASS)
+        self.assertEqual(self.decision(home_moneyline=-250, away_reg_goals=2.49), model.FAVORITE_TRAP_PASS)
+        self.assertEqual(self.decision(away_moneyline=-189, home_reg_goals=2.49), model.TEAM_FLOOR_PASS)
+        self.assertEqual(self.decision(away_moneyline=-190, home_reg_goals=2.50), model.TEAM_FLOOR_PASS)
         self.assertEqual(self.decision(away_moneyline=None), model.TRAP_DATA_PASS)
-        self.assertEqual(self.decision(home_bottom10_offense=None), model.TRAP_DATA_PASS)
+
+    def test_goalie_total_adjustment(self):
+        confirmed = dict(away_goalie_status="NHL_CONFIRMED", home_goalie_status="NHL_CONFIRMED")
+        elite = dict(confirmed, away_goalie_save_pct=.921, home_goalie_save_pct=.90,
+                     home_goalie_gsax_rank=4)
+        away, home, sides = model.goalie_total_adjustment(elite, {})
+        self.assertAlmostEqual(away + home, -.35)
+        self.assertEqual(sides, ("away", "home"))
+        away, home, _ = model.goalie_total_adjustment(
+            dict(elite, home_goalie_save_pct=.93, away_goalie_gsax_rank=1), {})
+        self.assertAlmostEqual(away + home, -.60)
+        weak = dict(confirmed, home_goalie_save_pct=.89, home_goalie_last10_gsax60=-.5,
+                    away_goalie_save_pct=.905)
+        self.assertEqual(model.goalie_total_adjustment(weak, {"away": True}), (.5, 0., ("away",)))
+        self.assertEqual(model.goalie_total_adjustment(weak, {"home": True}), (0., 0., ()))
+        self.assertEqual(model.goalie_total_adjustment(
+            dict(weak, home_goalie_status="PROJECTED_STARTER"), {"away": True}), (0., 0., ()))
+
+    def test_decision_tags(self):
+        game = {"goalie_total_adjustment": -.45, "away_goalie_status": "NHL_CONFIRMED",
+                "home_goalie_status": ""}
+        self.assertEqual(model.decision_text(game, "over", model.TEAM_FLOOR_PASS),
+                         f"{model.TEAM_FLOOR_PASS} [BLOCKED: One-Sided Total <2.65] [GOALIE ADJ: -0.45] [GOALIE_UNCONFIRMED]")
 
     def test_bottom_offense_uses_current_season_and_ties(self):
         histories = {(2026, i): [(i, 1)] * 5 for i in range(32)}
@@ -268,18 +288,19 @@ class GuardrailTests(unittest.TestCase):
                                                    {past["id"]: [(1, 3600., 1.5)]})
         goalie = result[game["id"], "awayTeam"]
         self.assertAlmostEqual(goalie[5], .91)
-        self.assertEqual(goalie[6:], (1.5, 3600., 1))
+        self.assertEqual(goalie[6:9], (1.5, 3600., 1))
+        self.assertEqual(goalie[9], 1.5)
         self.assertGreater(model.confirmed_goalie_adjustment(goalie), 0.)
 
     def test_vetoed_picks_do_not_enter_published_feed(self):
-        row = AntiSteamTests().row(away_moneyline=-190, home_bottom10_offense=True)
+        row = AntiSteamTests().row(away_moneyline=-190, home_reg_goals=2.4)
         model.add_market_checks(row)
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)
             model.publish_daily_picks(path / "README.md", [row], date(2026, 12, 18),
                                       datetime(2026, 12, 18, 22, 1, tzinfo=timezone.utc), 1, path)
             report = (path / "README.md").read_text()
-            self.assertIn(model.FAVORITE_TRAP_PASS, report)
+            self.assertIn("[BLOCKED: Heavy Favorite -190 Trap]", report)
             self.assertIn("2.65 goals per team", report)
             self.assertIn("Confirmed goalie adjustments", report)
             self.assertEqual(json.loads((path / "latest_picks.json").read_text()), [])

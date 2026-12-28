@@ -3,6 +3,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 import csv
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 import json
 from math import isfinite
 import os
@@ -21,6 +22,7 @@ MP = "https://moneypuck.com/moneypuck/playerData/seasonSummary"
 ODDS_URL = "https://api.the-odds-api.com/v4/sports/icehockey_nhl/odds"
 NHL = "https://api-web.nhle.com/v1/gamecenter"
 NHL_WEB = "https://api-web.nhle.com/v1"
+DAILY_FACEOFF = "https://www.dailyfaceoff.com/starting-goalies"
 ALIASES = {"TB": "TBL", "LA": "LAK", "SJ": "SJS", "NJ": "NJD", "VEG": "VGK",
            "WAS": "WSH", "UTAH": "UTA", "PHX": "ARI"}
 PAPER_COLUMNS = (
@@ -266,6 +268,73 @@ def extract_starters(payload, game):
     return {side: next(iter(ids)) for side, ids in candidates.items() if len(ids) == 1}
 
 
+class NextDataParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.active = False
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "script" and dict(attrs).get("id") == "__NEXT_DATA__":
+            self.active = True
+
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self.active = False
+
+    def handle_data(self, data):
+        if self.active:
+            self.parts.append(data)
+
+
+def morning_skate_starters(slate):
+    """Match Daily Faceoff's embedded game data by teams and scheduled start."""
+    selections = {}
+    for day in sorted({game["date"] for game in slate}):
+        try:
+            request = Request(f"{DAILY_FACEOFF}/{day}", headers={"User-Agent": "Mozilla/5.0"})
+            with urlopen(request, timeout=20) as response:
+                html = response.read(5_000_001)
+            if len(html) > 5_000_000:
+                raise ValueError("starting-goalie page too large")
+            parser = NextDataParser()
+            parser.feed(html.decode("utf-8"))
+            games = json.loads("".join(parser.parts))["props"]["pageProps"]["data"]
+            if not isinstance(games, list):
+                raise ValueError("invalid starting-goalie game list")
+            for game in (g for g in slate if g["date"] == day):
+                matches = []
+                for entry in games:
+                    if not isinstance(entry, dict):
+                        continue
+                    if any(team_code(entry.get(f"{side}TeamAbbreviation", "")) !=
+                           team_code(game[f"{side}Team"]["abbrev"]) for side in ("away", "home")):
+                        continue
+                    try:
+                        timestamp = entry["dateGmt"]
+                        start = parse_time(timestamp if timestamp.endswith("Z") or
+                                           re.search(r"[+-]\d\d:\d\d$", timestamp) else timestamp + "Z")
+                    except (KeyError, TypeError, ValueError):
+                        continue
+                    if abs((start - parse_time(game["startTimeUTC"])).total_seconds()) <= 7200:
+                        matches.append(entry)
+                if len(matches) != 1:
+                    print(f"Morning-skate goalie matchup unavailable or ambiguous for {game['id']}",
+                          file=sys.stderr)
+                    continue
+                entry = matches[0]
+                for side in ("away", "home"):
+                    name = entry.get(f"{side}GoalieName")
+                    strength = str(entry.get(f"{side}NewsStrengthName") or "").casefold()
+                    status = {"confirmed": "DFO_CONFIRMED", "expected": "EXPECTED",
+                              "likely": "EXPECTED", "probable": "EXPECTED"}.get(strength)
+                    if isinstance(name, str) and name.strip() and status:
+                        selections[game["id"], f"{side}Team"] = (name.strip(), status)
+        except (OSError, UnicodeError, ValueError, KeyError, TypeError) as exc:
+            print(f"Morning-skate goalie coverage unavailable for {day}: {exc}", file=sys.stderr)
+    return selections
+
+
 def live_rosters(slate):
     """Read explicit injury flags only; roster omissions are not injury evidence."""
     teams = {team_code(g[side]["abbrev"]) for g in slate for side in ("awayTeam", "homeTeam")}
@@ -412,6 +481,7 @@ def live_goalie_profiles(season, today, goalie_games):
             gsax = sum(entry[2] for entry in matched)
             complete = len(matched) == len(starts) and seconds > 0
             profiles[player] = {"sv": saves / shots, "starts": len(starts),
+                                "last_start": (starts[-1]["gameDate"], starts[-1]["gameId"]),
                                 "gsax": gsax if complete else None, "seconds": seconds if complete else 0.,
                                 "gsax60": gsax * 3600 / seconds if complete else None, "rank": None}
         ranked = [p["gsax60"] for p in profiles.values() if p["starts"] == 10 and p["gsax60"] is not None]
@@ -455,8 +525,21 @@ def recent_goalie_games(games, goalie_games, today):
     return {key: values[-10:] for key, values in history.items()}
 
 
-def daily_goalies(frame, games, slate, today, goalie_games=None, *, contexts=None, profiles=None):
+def daily_goalies(frame, games, slate, today, goalie_games=None, *, contexts=None, profiles=None, morning=None,
+                  rosters=None):
     teams, players = goalie_ratings(frame)
+    for code, roster in (rosters or {}).items():
+        if not roster:
+            continue
+        known = {entry[2][0] for entry in teams[code]}
+        for player_id, player in roster[0].items():
+            if player.get("positionCode") != "G" or player_id in known:
+                continue
+            name = " ".join(player.get(key, {}).get("default", "") for key in ("firstName", "lastName")).strip()
+            if name:
+                item = (player_id, name, None)
+                teams[code].append((0, 0, item))
+                players.setdefault(player_id, item)
     recent = recent_goalie_games(games, goalie_games or {}, today)
     rates60 = defaultdict(list)
     for (season, _), values in recent.items():
@@ -495,12 +578,26 @@ def daily_goalies(frame, games, slate, today, goalie_games=None, *, contexts=Non
                 player_id = confirmed[side]
                 item = players.get(player_id, (player_id, "", None))
                 status = "NHL_CONFIRMED"
+            elif (game["id"], side) in (morning or {}):
+                name, status = morning[game["id"], side]
+                matches = [entry[2] for entry in depth if normalized(entry[2][1]) == normalized(name)]
+                item = matches[0] if len(matches) == 1 else (None, name, None)
+                if len(matches) != 1:
+                    print(f"Morning-skate goalie {name} for {team['abbrev']} has no unique statistics match",
+                          file=sys.stderr)
             elif depth:
-                item = depth[1 if b2b and len(depth) > 1 else 0][2]
+                ranked = sorted(depth, key=lambda entry: (-(profiles or {}).get(entry[2][0], {}).get("starts", 0),
+                                                           -entry[0], -entry[1], entry[2][0]))
+                last = max(depth, key=lambda entry: (profiles or {}).get(entry[2][0], {}).get("last_start", ("", 0)))
+                if b2b and len(depth) > 1:
+                    previous = last if (profiles or {}).get(last[2][0], {}).get("last_start") else ranked[0]
+                    ranked = [entry for entry in ranked if entry[2][0] != previous[2][0]]
+                item = ranked[0][2]
                 status = ("PROJECTED_NO_BACKUP_DATA" if b2b and len(depth) < 2
                           else "PROJECTED_BACKUP" if b2b else "PROJECTED_STARTER")
             else:
                 item, status = (None, "", None), "NO_GOALIE_DATA"
+                print(f"No goalie data available for {team['abbrev']} in {game['id']}", file=sys.stderr)
             backup = (bool(depth) and item[0] is not None
                       and item[0] != depth[0][2][0]
                       and any(entry[2][0] == item[0] for entry in depth[1:]))

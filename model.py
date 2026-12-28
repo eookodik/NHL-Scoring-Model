@@ -186,7 +186,7 @@ def bottom_offenses(season_history, season):
 
 
 def confirmed_goalie_adjustment(selection):
-    if not selection or selection[3] != "NHL_CONFIRMED":
+    if not selection or selection[3] not in {"NHL_CONFIRMED", "DFO_CONFIRMED", "EXPECTED"}:
         return 0.
     sv = selection[5] if len(selection) > 5 else None
     gsax = selection[6] if len(selection) > 6 else None
@@ -200,7 +200,7 @@ def confirmed_goalie_adjustment(selection):
 def goalie_total_adjustment(fields, top_shot):
     """Return (away_delta, home_delta, superseded sides) from confirmed starters' recent form."""
     def profile(side):
-        if fields.get(f"{side}_goalie_status") != "NHL_CONFIRMED":
+        if fields.get(f"{side}_goalie_status") not in {"NHL_CONFIRMED", "DFO_CONFIRMED"}:
             return None
         sv = fields.get(f"{side}_goalie_last10_save_pct", fields.get(f"{side}_goalie_save_pct"))
         gsax60 = fields.get(f"{side}_goalie_last10_gsax60")
@@ -446,8 +446,8 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                     status = goalie_fields.get(f"{side}_goalie_status")
                     selection = goalie_choices.get((game["id"], f"{side}Team"))
                     applied = confirmed_goalie_adjustment(selection)
-                    if status != "NHL_CONFIRMED":
-                        notes.append(f"{side.upper()}_GOALIE_UNCONFIRMED")
+                    if status not in {"NHL_CONFIRMED", "DFO_CONFIRMED", "EXPECTED"}:
+                        notes.append(f"{side.upper()}_GOALIE_PROJECTED_OR_UNAVAILABLE")
                     else:
                         if goalie_fields.get(f"{side}_goalie_save_pct") is None:
                             notes.append(f"{side.upper()}_GOALIE_SV_UNAVAILABLE")
@@ -682,7 +682,7 @@ def add_market_checks(row):
             elif not priced:
                 row["over_tier"] = TRAP_DATA_PASS
         if line in (5.5, 6.5) and row["over_tier"] in {"PLAY", "TOP PLAY"}:
-            strong = all(row.get(f"{side}_goalie_status") == "NHL_CONFIRMED"
+            strong = all(row.get(f"{side}_goalie_status") in {"NHL_CONFIRMED", "DFO_CONFIRMED"}
                          and isinstance(row.get(f"{side}_goalie_save_pct"), (int, float))
                          and math.isfinite(row[f"{side}_goalie_save_pct"])
                          and .912 <= row[f"{side}_goalie_save_pct"] <= 1
@@ -974,12 +974,22 @@ def write_json(path, data):
     pending.replace(path)
 
 
+def goalie_status(value):
+    if value in {"NHL_CONFIRMED", "DFO_CONFIRMED", "CONFIRMED"}:
+        return "CONFIRMED"
+    if value == "EXPECTED":
+        return "EXPECTED"
+    if isinstance(value, str) and value.startswith("PROJECTED"):
+        return "PROJECTED"
+    return None
+
+
 def decision_text(game, side, tier):
     tags = [REASON_TAGS[tier]] if tier in REASON_TAGS else []
     adjustment = game.get("goalie_total_adjustment")
     if side == "over" and adjustment:
         tags.append(f"[GOALIE ADJ: {adjustment:+.2f}]")
-    if side == "over" and any(game.get(f"{team}_goalie_status") != "NHL_CONFIRMED" for team in ("away", "home")):
+    if side == "over" and any(goalie_status(game.get(f"{team}_goalie_status")) != "CONFIRMED" for team in ("away", "home")):
         tags.append("[GOALIE_UNCONFIRMED]")
     return " ".join([tier, *tags])
 
@@ -999,14 +1009,15 @@ def reason_text(game, side):
     goalie_parts = []
     for team in ("away", "home"):
         code = game[team]
-        if game.get(f"{team}_goalie_status") != "NHL_CONFIRMED":
+        status = goalie_status(game.get(f"{team}_goalie_status"))
+        if status is None:
             goalie_parts.append(f"{code} unconfirmed [GOALIE_UNCONFIRMED]")
             continue
         name = game.get(f"{team}_selected_goalie") or code + " starter"
         sv = game.get(f"{team}_goalie_last10_save_pct")
         form = f"{float(sv):.3f} SV%, last {game.get(f'{team}_goalie_last10_games', 0)} starts" if sv is not None else "recent SV% unavailable"
         backup = " backup" if game.get(f"{team}_goalie_is_backup") else " starter"
-        goalie_parts.append(f"Confirmed {name}{backup} ({form})")
+        goalie_parts.append(f"{status.title()} {name}{backup} ({form})")
     injuries = []
     for team in ("away", "home"):
         status = game.get(f"{team}_injury_status", "UNAVAILABLE")
@@ -1081,7 +1092,7 @@ def reason_text(game, side):
             floor_text = f"Two-sided {away:.2f}/{home:.2f} goals >= {OVER_65_FLOOR:.2f}"
         driver = (f"Play: {floor_text}; {game[f'{side}_three_way_win_probability']:.2%} "
                   "consensus, all signals > 50%")
-        if all(game.get(f"{team}_goalie_status") == "NHL_CONFIRMED"
+        if all(goalie_status(game.get(f"{team}_goalie_status")) == "CONFIRMED"
                and isinstance(game.get(f"{team}_goalie_save_pct"), (int, float))
                and .912 <= game[f"{team}_goalie_save_pct"] <= 1 for team in ("away", "home")):
             driver += "; downgraded for strong confirmed goalies"
@@ -1109,6 +1120,12 @@ def daily_slate_records(rows, as_of):
                 "main_line": game["line"] if game["market"] != "hypothetical" else None,
                 "projection": game["projected_total"], "edge": game.get(f"{side}_model_gap_pp") if priced else None,
                 "odds": int(price) if priced else None,
+                "baseline_win_pct": percent_value(game.get(f"baseline_p_{side}")),
+                "matchup_win_pct": percent_value(game.get(f"p_{side}")),
+                "market_win_pct": percent_value(game.get(f"{side}_market_win_probability")),
+                "consensus_win_pct": percent_value(game.get(f"{side}_three_way_win_probability")),
+                "away_goalie_status": goalie_status(game.get("away_goalie_status")),
+                "home_goalie_status": goalie_status(game.get("home_goalie_status")),
                 "decision": "PLAY" if tier in {"PLAY", "TOP PLAY"} else "PASS", "tier": tier,
                 "reason": reason_text(game, side),
                 "updated_at": game.get("forecast_at_utc") or as_of.isoformat(),
@@ -1116,15 +1133,15 @@ def daily_slate_records(rows, as_of):
     return records
 
 
+def percent_value(value):
+    return round(value * 100, 6) if isinstance(value, (int, float)) and math.isfinite(value) else None
+
+
 def compact_reason_text(game, side):
-    goalie_status = [game.get(f"{team}_goalie_status") == "NHL_CONFIRMED"
-                     for team in ("away", "home")]
-    if all(goalie_status):
-        goalie = "Goalies: Confirmed"
-    elif any(goalie_status):
-        goalie = "Goalies: Partially confirmed"
-    else:
-        goalie = "Goalies: Unconfirmed"
+    statuses = [goalie_status(game.get(f"{team}_goalie_status")) or "UNAVAILABLE"
+                for team in ("away", "home")]
+    goalie = "Goalies: " + (" / ".join(status.title() for status in statuses)
+                           if statuses[0] != statuses[1] else statuses[0].title())
     rest_labels = []
     unknown_rest = []
     for team_side in ("away", "home"):
@@ -1193,7 +1210,7 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
             "Source: FanDuel main totals via The Odds API. Pregame snapshot.", "",
             "Over floors: **2.65 goals per team at 5.5** outside heavy-favorite games; heavy favorites (-190 or steeper) "
             "require the underdog at **2.05** and total at **6.05**. Over 6.5 requires **2.95 per team**. "
-            "See confirmed goalie adjustments below; missing trap inputs block Over 5.5.", "",
+            "See goalie adjustments below; missing trap inputs block Over 5.5.", "",
             f"Standard FanDuel main lines available for **{len(main_lines) - locked_count} of {upcoming_count}** upcoming games. "
             f"Locked games: **{locked_count}**.", "", "[Upcoming picks JSON](latest_picks.json) · "
             "[All evaluated games JSON](daily_slate.json)"]
@@ -1216,6 +1233,11 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
             pick_text = f"{pick} ({price_text})"
             three_way = game.get(f"{side}_three_way_win_probability")
             tier = game[f"{side}_tier"]
+            signals = [game.get(f"baseline_p_{side}"), game.get(f"p_{side}"),
+                       game.get(f"{side}_market_win_probability")]
+            win = (f"{three_way:.1%}" if three_way is not None else "—")
+            win += " (" + " / ".join(f"{value * 100:.1f}" if isinstance(value, (int, float))
+                                       and math.isfinite(value) else "—" for value in signals) + ")"
             row = {
                 "start": start,
                 "matchup": matchup,
@@ -1224,7 +1246,7 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
                                if isinstance(away_goals, (int, float)) and isinstance(home_goals, (int, float))
                                else "—"),
                 "pick": pick_text,
-                "win": f"{three_way:.1%}" if three_way is not None else "—",
+                "win": win,
                 "decision": "TOP PLAY" if tier == "TOP PLAY" else "PLAY" if tier == "PLAY" else "PASS",
                 "reason": compact_reason_text(game, side).replace("|", "&#124;").replace("\n", " "),
             }
@@ -1243,7 +1265,7 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
 
     if main_lines:
         table_header = [
-            "| Start ET | Matchup | Proj (A-H) | Pick / Odds | Win % | Decision | Reason |",
+            "| Start ET | Matchup | Proj (A-H) | Pick / Odds | Win % (Base / Match / Mkt) | Decision | Reason |",
             "|---|---|---|---|---:|---|---|",
         ]
         for side, title in (("over", "Table 1: Over Totals (Over 5.5 / Over 6.5)"),
@@ -1276,19 +1298,20 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
                      "", "Calculated from the posted individual leg prices. The FanDuel bet slip may quote a different price."])
 
     def goalie_detail(game, side):
-        if game.get(f"{side}_goalie_status") != "NHL_CONFIRMED":
-            return "unconfirmed [GOALIE_UNCONFIRMED]"
+        status = goalie_status(game.get(f"{side}_goalie_status"))
+        if status is None:
+            return "unavailable"
         sv = game.get(f"{side}_goalie_save_pct")
         gsax = game.get(f"{side}_goalie_last10_gsax")
         count = game.get(f"{side}_goalie_last10_games")
         adjustment = game.get(f"{side}_confirmed_goalie_adjustment")
-        name = game.get(f"{side}_selected_goalie") or "confirmed starter"
-        return (f"{name}: SV% {float(sv):.3f}" if sv is not None else f"{name}: SV% unavailable") + (
+        name = game.get(f"{side}_selected_goalie") or "starter"
+        return (f"{name} ({status}): SV% {float(sv):.3f}" if sv is not None else f"{name} ({status}): SV% unavailable") + (
             f", last {count} GSAx {float(gsax):+.2f}" if gsax is not None else ", last-10 GSAx unavailable"
         ) + (f", opponent goals {-float(adjustment):+.2f}" if adjustment is not None else ", adjustment unavailable")
 
     if main_lines:
-        page.extend(["", "## Confirmed goalie adjustments", "",
+        page.extend(["", "## Goalie adjustments", "",
                      "Adjustments shown are applied to the opposing team's projected regulation goals. "
                      "Locked games retain their original pregame snapshot.", ""])
         page.extend(f"- {game['away']} @ {game['home']}: away {goalie_detail(game, 'away')}; "
@@ -1298,7 +1321,7 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
                    for game in main_lines if game.get("fallback_notes")]
     if diagnostics:
         page.extend(["", "## Fallback diagnostics", "",
-                     "Unavailable secondary team metrics use the score baseline. Unconfirmed or unavailable "
+                     "Unavailable secondary team metrics use the score baseline. Projected or unavailable "
                      "goalie components use zero. Missing moneylines block Over 5.5. Missing injury "
                      "coverage is unknown, not evidence of a healthy roster.",
                      "", *diagnostics])
@@ -1389,7 +1412,8 @@ def main():
             profiles = nhl_automation.live_goalie_profiles(seasons[-1], today.isoformat(), goalie_games)
             top_shots = nhl_automation.live_shot_offenses(seasons[-1], today.isoformat())
             goalie_choices = nhl_automation.daily_goalies(
-                goalie_frame, games, slate, today.isoformat(), goalie_games, contexts=contexts, profiles=profiles)
+                goalie_frame, games, slate, today.isoformat(), goalie_games, contexts=contexts, profiles=profiles,
+                morning=nhl_automation.morning_skate_starters(slate), rosters=rosters)
             live_fields = {}
             for game in slate:
                 fields = contexts[game["id"]][1]

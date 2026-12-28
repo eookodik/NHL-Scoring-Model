@@ -11,7 +11,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "DET unconfirmed [GOALIE_UNCONFIRMED]; BUF unconfirmed [GOALIE_UNCONFIRMED]; rest: 1d+; DET injury coverage unavailable; BUF injury coverage unavailable; Passed: Over 6.5 projection 2.69 goals < 2.95 floor",
-    "updated_at": "2026-12-28T22:03:51.488204+00:00"
+    "updated_at": "2026-12-28T22:08:45.610142+00:00"
   },
   {
     "sport": "NHL",
@@ -25,7 +25,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "DET unconfirmed [GOALIE_UNCONFIRMED]; BUF unconfirmed [GOALIE_UNCONFIRMED]; rest: 1d+; DET injury coverage unavailable; BUF injury coverage unavailable; Passed: Under totals are non-target",
-    "updated_at": "2026-12-28T22:03:51.488204+00:00"
+    "updated_at": "2026-12-28T22:08:45.610142+00:00"
   },
   {
     "sport": "NHL",
@@ -39,7 +39,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "NSH unconfirmed [GOALIE_UNCONFIRMED]; FLA unconfirmed [GOALIE_UNCONFIRMED]; rest: 1d+; NSH injury coverage unavailable; FLA injury coverage unavailable; Passed: Over 6.5 shootout floor unmet (combined 6.11 < 6.55; one team < 3.00)",
-    "updated_at": "2026-12-28T22:03:51.488204+00:00"
+    "updated_at": "2026-12-28T22:08:45.610142+00:00"
   },
   {
     "sport": "NHL",
@@ -53,7 +53,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "NSH unconfirmed [GOALIE_UNCONFIRMED]; FLA unconfirmed [GOALIE_UNCONFIRMED]; rest: 1d+; NSH injury coverage unavailable; FLA injury coverage unavailable; Passed: Under totals are non-target",
-    "updated_at": "2026-12-28T22:03:51.488204+00:00"
+    "updated_at": "2026-12-28T22:08:45.610142+00:00"
   },
   {
     "sport": "NHL",
@@ -67,7 +67,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "EDM unconfirmed [GOALIE_UNCONFIRMED]; WSH unconfirmed [GOALIE_UNCONFIRMED]; rest: EDM: Road B2B; EDM injury coverage unavailable; WSH injury coverage unavailable; Passed: Over 6.5 shootout floor unmet (combined 5.95 < 6.55; one team < 3.00)",
-    "updated_at": "2026-12-28T22:03:51.488204+00:00"
+    "updated_at": "2026-12-28T22:08:45.610142+00:00"
   },
   {
     "sport": "NHL",
@@ -81,7 +81,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "EDM unconfirmed [GOALIE_UNCONFIRMED]; WSH unconfirmed [GOALIE_UNCONFIRMED]; rest: EDM: Road B2B; EDM injury coverage unavailable; WSH injury coverage unavailable; Passed: Under totals are non-target",
-    "updated_at": "2026-12-28T22:03:51.488204+00:00"
+    "updated_at": "2026-12-28T22:08:45.610142+00:00"
   },
   {
     "sport": "NHL",
@@ -95,7 +95,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 BLOCKED_HEAVY_FAV_TRAP",
     "reason": "TBL unconfirmed [GOALIE_UNCONFIRMED]; CAR unconfirmed [GOALIE_UNCONFIRMED]; rest: 1d+; TBL injury coverage unavailable; CAR injury coverage unavailable; Passed: Heavy-favorite trap (CAR -245 ML; TBL 2.22 goals < 2.50)",
-    "updated_at": "2026-12-28T22:03:51.488204+00:00"
+    "updated_at": "2026-12-28T22:08:45.610142+00:00"
   },
   {
     "sport": "NHL",
@@ -109,7 +109,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "TBL unconfirmed [GOALIE_UNCONFIRMED]; CAR unconfirmed [GOALIE_UNCONFIRMED]; rest: 1d+; TBL injury coverage unavailable; CAR injury coverage unavailable; Passed: Under totals are non-target",
-    "updated_at": "2026-12-28T22:03:51.488204+00:00"
+    "updated_at": "2026-12-28T22:08:45.610142+00:00"
   },
   {
     "sport": "NHL",
@@ -123,7 +123,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "SJS unconfirmed [GOALIE_UNCONFIRMED]; WPG unconfirmed [GOALIE_UNCONFIRMED]; rest: 1d+; SJS injury coverage unavailable; WPG injury coverage unavailable; Passed: Over 6.5 projection 2.79 goals < 2.95 floor",
-    "updated_at": "2026-12-28T22:03:51.488204+00:00"
+    "updated_at": "2026-12-28T22:08:45.610142+00:00"
   },
   {
     "sport": "NHL",
@@ -137,7 +137,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "SJS unconfirmed [GOALIE_UNCONFIRMED]; WPG unconfirmed [GOALIE_UNCONFIRMED]; rest: 1d+; SJS injury coverage unavailable; WPG injury coverage unavailable; Passed: Under totals are non-target",
-    "updated_at": "2026-12-28T22:03:51.488204+00:00"
+    "updated_at": "2026-12-28T22:08:45.610142+00:00"
   },
   {
     "sport": "NHL",
@@ -151,7 +151,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "LAK unconfirmed [GOALIE_UNCONFIRMED]; VAN unconfirmed [GOALIE_UNCONFIRMED]; rest: 1d+; LAK injury coverage unavailable; VAN injury coverage unavailable; Passed: Over 6.5 projection 2.53 goals < 2.95 floor",
-    "updated_at": "2026-12-28T22:03:51.488204+00:00"
+    "updated_at": "2026-12-28T22:08:45.610142+00:00"
   },
   {
     "sport": "NHL",
@@ -165,6 +165,6 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "LAK unconfirmed [GOALIE_UNCONFIRMED]; VAN unconfirmed [GOALIE_UNCONFIRMED]; rest: 1d+; LAK injury coverage unavailable; VAN injury coverage unavailable; Passed: Under totals are non-target",
-    "updated_at": "2026-12-28T22:03:51.488204+00:00"
+    "updated_at": "2026-12-28T22:08:45.610142+00:00"
   }
 ]

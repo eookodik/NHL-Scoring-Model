@@ -12,25 +12,25 @@ Standard FanDuel main lines available for **6 of 6** upcoming games. Locked game
 
 ## Table 1: Over Totals (Over 5.5 / Over 6.5)
 
-| Start ET | Matchup | Proj (A-H) | Pick / Odds | Win % (Base / Match / Mkt) | Decision | Reason |
-|---|---|---|---|---:|---|---|
-| 7:00 PM | DET @ BUF | 2.80 - 2.98 (5.95) | O6.5 (+104) | 44.3% (45.5 / 40.8 / 46.6) | PASS | Goalies: Confirmed &#124; Rest: 1d+ &#124; Passed: O6.5 team proj 2.80 < 2.95 floor. |
-| 7:00 PM | NSH @ FLA | 3.07 - 3.16 (6.39) | O6.5 (+100) | 47.0% (45.5 / 47.9 / 47.6) | PASS | Goalies: Projected / Confirmed &#124; Rest: 1d+ &#124; Passed: O6.5 price or win probability below target. |
-| 7:00 PM | EDM @ WSH | 3.04 - 2.91 (6.12) | O6.5 (+104) | 45.2% (45.5 / 43.6 / 46.6) | PASS | Goalies: Confirmed &#124; Rest: EDM B2B &#124; Passed: O6.5 team proj 2.91 < 2.95 floor. |
-| 7:00 PM | TBL @ CAR | 2.13 - 3.86 (6.12) | O5.5 (-134) | 55.4% (56.5 / 55.2 / 54.6) | PLAY | Goalies: Projected / Confirmed &#124; Rest: 1d+ &#124; Play: 6.12 proj (TBL 2.13 - CAR 3.86), 55.4% win prob. |
-| 7:00 PM | SJS @ WPG | 2.82 - 3.61 (6.58) | O6.5 (-106) | 48.5% (45.5 / 51.0 / 49.1) | PASS | Goalies: Confirmed &#124; Rest: 1d+ &#124; Passed: O6.5 team proj 2.82 < 2.95 floor. |
-| 9:30 PM | LAK @ VAN | 3.84 - 2.47 (6.45) | O6.5 (+102) | 47.1% (45.5 / 48.6 / 47.2) | PASS | Goalies: Expected / Confirmed &#124; Rest: 1d+ &#124; Passed: O6.5 team proj 2.47 < 2.95 floor. |
+| Start ET | Matchup | Away | Home | Total | Pick / Odds | Base % | Match % | Mkt % | Win % | Decision | Reason |
+|---|---|---:|---:|---:|---|---:|---:|---:|---:|---|---|
+| 7:00 PM | DET @ BUF | 2.80 | 2.98 | 5.95 | O6.5 (+104) | 45.5% | 40.8% | 46.6% | 44.3% | PASS | Goalies: Confirmed &#124; Rest: 1d+ &#124; Passed: O6.5 team 2.80 < 2.95 floor. |
+| 7:00 PM | NSH @ FLA | 3.07 | 3.16 | 6.39 | O6.5 (+100) | 45.5% | 47.9% | 47.6% | 47.0% | PASS | Goalies: Projected/Confirmed &#124; Rest: 1d+ &#124; Passed: O6.5 price or win probability below target. |
+| 7:00 PM | EDM @ WSH | 3.04 | 2.91 | 6.12 | O6.5 (+104) | 45.5% | 43.6% | 46.6% | 45.2% | PASS | Goalies: Confirmed &#124; Rest: EDM B2B &#124; Passed: O6.5 team 2.91 < 2.95 floor. |
+| 7:00 PM | TBL @ CAR | 2.13 | 3.86 | 6.12 | O5.5 (-134) | 56.5% | 55.2% | 54.6% | 55.4% | PLAY | Goalies: Projected/Confirmed &#124; Rest: 1d+ &#124; Play: 6.12 proj, 55.4% win prob. |
+| 7:00 PM | SJS @ WPG | 2.82 | 3.61 | 6.58 | O6.5 (-106) | 45.5% | 51.0% | 49.1% | 48.5% | PASS | Goalies: Confirmed &#124; Rest: 1d+ &#124; Passed: O6.5 team 2.82 < 2.95 floor. |
+| 9:30 PM | LAK @ VAN | 3.84 | 2.47 | 6.45 | O6.5 (+102) | 45.5% | 48.6% | 47.2% | 47.1% | PASS | Goalies: Expected/Confirmed &#124; Rest: 1d+ &#124; Passed: O6.5 team 2.47 < 2.95 floor. |
 
 ## Table 2: Under Totals (Under 5.5 / Under 6.5)
 
-| Start ET | Matchup | Proj (A-H) | Pick / Odds | Win % (Base / Match / Mkt) | Decision | Reason |
-|---|---|---|---|---:|---|---|
-| 7:00 PM | DET @ BUF | 2.80 - 2.98 (5.95) | U6.5 (-128) | 55.7% (54.5 / 59.2 / 53.4) | PASS | Goalies: Confirmed &#124; Rest: 1d+ &#124; Passed: Under totals are non-target. |
-| 7:00 PM | NSH @ FLA | 3.07 - 3.16 (6.39) | U6.5 (-122) | 53.0% (54.5 / 52.1 / 52.4) | PASS | Goalies: Projected / Confirmed &#124; Rest: 1d+ &#124; Passed: Under totals are non-target. |
-| 7:00 PM | EDM @ WSH | 3.04 - 2.91 (6.12) | U6.5 (-128) | 54.8% (54.5 / 56.4 / 53.4) | PASS | Goalies: Confirmed &#124; Rest: EDM B2B &#124; Passed: Under totals are non-target. |
-| 7:00 PM | TBL @ CAR | 2.13 - 3.86 (6.12) | U5.5 (+110) | 44.6% (43.5 / 44.8 / 45.4) | PASS | Goalies: Projected / Confirmed &#124; Rest: 1d+ &#124; Passed: Under totals are non-target. |
-| 7:00 PM | SJS @ WPG | 2.82 - 3.61 (6.58) | U6.5 (-114) | 51.5% (54.5 / 49.0 / 50.9) | PASS | Goalies: Confirmed &#124; Rest: 1d+ &#124; Passed: Under totals are non-target. |
-| 9:30 PM | LAK @ VAN | 3.84 - 2.47 (6.45) | U6.5 (-124) | 52.9% (54.5 / 51.4 / 52.8) | PASS | Goalies: Expected / Confirmed &#124; Rest: 1d+ &#124; Passed: Under totals are non-target. |
+| Start ET | Matchup | Away | Home | Total | Pick / Odds | Base % | Match % | Mkt % | Win % | Decision | Reason |
+|---|---|---:|---:|---:|---|---:|---:|---:|---:|---|---|
+| 7:00 PM | DET @ BUF | 2.80 | 2.98 | 5.95 | U6.5 (-128) | 54.5% | 59.2% | 53.4% | 55.7% | PASS | Goalies: Confirmed &#124; Rest: 1d+ &#124; Passed: Under totals are non-target. |
+| 7:00 PM | NSH @ FLA | 3.07 | 3.16 | 6.39 | U6.5 (-122) | 54.5% | 52.1% | 52.4% | 53.0% | PASS | Goalies: Projected/Confirmed &#124; Rest: 1d+ &#124; Passed: Under totals are non-target. |
+| 7:00 PM | EDM @ WSH | 3.04 | 2.91 | 6.12 | U6.5 (-128) | 54.5% | 56.4% | 53.4% | 54.8% | PASS | Goalies: Confirmed &#124; Rest: EDM B2B &#124; Passed: Under totals are non-target. |
+| 7:00 PM | TBL @ CAR | 2.13 | 3.86 | 6.12 | U5.5 (+110) | 43.5% | 44.8% | 45.4% | 44.6% | PASS | Goalies: Projected/Confirmed &#124; Rest: 1d+ &#124; Passed: Under totals are non-target. |
+| 7:00 PM | SJS @ WPG | 2.82 | 3.61 | 6.58 | U6.5 (-114) | 54.5% | 49.0% | 50.9% | 51.5% | PASS | Goalies: Confirmed &#124; Rest: 1d+ &#124; Passed: Under totals are non-target. |
+| 9:30 PM | LAK @ VAN | 3.84 | 2.47 | 6.45 | U6.5 (-124) | 54.5% | 51.4% | 52.8% | 52.9% | PASS | Goalies: Expected/Confirmed &#124; Rest: 1d+ &#124; Passed: Under totals are non-target. |
 
 ## Suggested Daily Parlay
 

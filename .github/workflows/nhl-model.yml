@@ -141,8 +141,8 @@ jobs:
           if [[ -f tracking/paper_tracking.csv ]]; then
             git add tracking/paper_tracking.csv
           fi
-          if [[ -f results/README.md && -f results/latest_picks.json && -f results/board_state.json ]]; then
-            git add results/README.md results/latest_picks.json results/board_state.json
+          if [[ -f results/README.md && -f results/latest_picks.json && -f results/board_state.json && -f results/daily_slate.json ]]; then
+            git add results/README.md results/latest_picks.json results/board_state.json results/daily_slate.json
           fi
           if [[ -f tracking/paper_tracking.csv ]]; then
             python live_record.py

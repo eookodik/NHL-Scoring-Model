@@ -39,7 +39,6 @@ TEAM_FLOOR_PASS = "PASS — BLOCKED_ONE_SIDED_TOTAL"
 FAVORITE_TRAP_PASS = "PASS — BLOCKED_HEAVY_FAV_TRAP"
 TRAP_MONEYLINE = -190
 TRAP_UNDERDOG_GOALS = 2.50
-TOP_SHOT_OFFENSES = 12
 REASON_TAGS = {
     TEAM_FLOOR_PASS: "[BLOCKED: One-Sided Total <2.65]",
     FAVORITE_TRAP_PASS: "[BLOCKED: Heavy Favorite -190 Trap]",
@@ -197,37 +196,30 @@ def confirmed_goalie_adjustment(selection):
     return max(-.20, min(.20, sv_adjustment + (gsax_adjustment or 0.)))
 
 
-def top_shot_offenses(daily_rates, count=TOP_SHOT_OFFENSES):
-    ranked = sorted(daily_rates.items(), key=lambda item: -item[1][0])
-    return {team for team, _ in ranked[:count]} if len(ranked) >= 32 else set()
-
-
 def goalie_total_adjustment(fields, top_shot):
     """Return (away_delta, home_delta, superseded sides) from confirmed starters' recent form."""
     def profile(side):
         if fields.get(f"{side}_goalie_status") != "NHL_CONFIRMED":
             return None
-        sv = fields.get(f"{side}_goalie_save_pct")
+        sv = fields.get(f"{side}_goalie_last10_save_pct", fields.get(f"{side}_goalie_save_pct"))
         gsax60 = fields.get(f"{side}_goalie_last10_gsax60")
         rank = fields.get(f"{side}_goalie_gsax_rank")
         sv = sv if isinstance(sv, (int, float)) and math.isfinite(sv) else None
         gsax60 = gsax60 if isinstance(gsax60, (int, float)) and math.isfinite(gsax60) else None
-        elite = (rank is not None and rank <= 10) + (sv is not None and sv >= .920)
-        weak = (sv is not None and sv <= .895) + (gsax60 is not None and gsax60 < 0)
+        elite = (isinstance(rank, (int, float)) and math.isfinite(rank) and 1 <= rank <= 10) + (sv is not None and .920 <= sv <= 1)
+        weak = (sv is not None and 0 <= sv <= .895) + (gsax60 is not None and gsax60 < 0)
         return elite, weak, bool(fields.get(f"{side}_goalie_is_backup"))
 
     away, home = profile("away"), profile("home")
-    if away is None or home is None:
-        return 0., 0., ()
-    if away[0] and home[0]:
+    if away is not None and home is not None and away[0] and home[0]:
         penalty = -(.35 + .125 * (away[0] + home[0] - 2))
         return penalty / 2, penalty / 2, ("away", "home")
     deltas = {"away": 0., "home": 0.}
     superseded = []
     for other, goalie in (("home", away), ("away", home)):
         # The weak goalie's opponent is the offense facing him.
-        if goalie[1] and top_shot.get(other):
-            deltas[other] = .30 + .20 * (goalie[1] - 1)
+        if goalie is not None and (goalie[1] or goalie[2]) and top_shot.get(other):
+            deltas[other] = min(.50, .30 + .20 * max(0, goalie[1] - 1))
             superseded.append(other)
     return deltas["away"], deltas["home"], tuple(superseded)
 
@@ -243,9 +235,10 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
     league = deque()
     team_xg = defaultdict(list)
     xg_league = deque()
-    team_stats, daily_rates, goalie_choices, underlying_stats, special_teams = inputs or ({}, {}, {}, {}, {})
+    team_stats, daily_rates, goalie_choices, underlying_stats, special_teams = (
+        inputs[:5] if inputs is not None else ({}, {}, {}, {}, {}))
+    live_context = inputs[5] if inputs is not None and len(inputs) > 5 else {}
     metric_history = defaultdict(list)
-    top_offenses = top_shot_offenses(daily_rates)
     rows = []
     if not by_day:
         return rows
@@ -336,6 +329,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
             scoring_source = "score baseline"
             goalie_fields = {}
             metric_fields = {}
+            live_fields = live_context.get(game["id"], {})
             score_model = distribution(away_rate, home_rate)
             model = no_goalie_model = goalie_model = score_model
             season = game["id"] // 1_000_000
@@ -370,6 +364,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                             f"{side}_goalie_last10_games": selection[8],
                             f"{side}_goalie_last10_gsax60": selection[9] if len(selection) > 9 else None,
                             f"{side}_goalie_gsax_rank": selection[10] if len(selection) > 10 else None,
+                            f"{side}_goalie_last10_save_pct": selection[11] if len(selection) > 11 else None,
                         })
             b2b_changes, fatigue = b2b_adjustments(
                 away_back_to_back, home_back_to_back, *split_lists,
@@ -438,7 +433,12 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                 else:
                     rates = list(baseline_rates)
                     scoring_source = "V2.5 score baseline fallback: insufficient prior metrics"
-                rates = [max(.2, rate + adjustment) for rate, adjustment in zip(rates, b2b_changes)]
+                injury_changes = [
+                    live_fields.get(f"{side}_injury_attack_adjustment", 0.)
+                    + live_fields.get(f"{opponent}_injury_defense_adjustment", 0.)
+                    for side, opponent in (("away", "home"), ("home", "away"))]
+                rates = [max(.2, rate + adjustment + injury) for rate, adjustment, injury
+                         in zip(rates, b2b_changes, injury_changes)]
                 no_goalie_model = distribution(*rates)
                 adjustments = []
                 for side in ("away", "home"):
@@ -455,12 +455,14 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                     metric_fields[f"{side}_confirmed_goalie_adjustment"] = applied
                     adjustments.append(applied)
                 metric_fields["fallback_notes"] = "; ".join(notes)
-                top_shot = {side: nhl_automation.team_code(team["abbrev"]) in top_offenses
-                            for side, team in (("away", away_team), ("home", home_team))}
+                top_shot = {side: live_fields.get(f"{side}_top12_shot_offense", False)
+                            for side in ("away", "home")}
                 away_delta, home_delta, superseded = goalie_total_adjustment(goalie_fields, top_shot)
                 away_rate = max(.2, rates[0] + away_delta if "away" in superseded else rates[0] - adjustments[1])
                 home_rate = max(.2, rates[1] + home_delta if "home" in superseded else rates[1] - adjustments[0])
-                metric_fields["goalie_total_adjustment"] = (away_delta + home_delta) if superseded else 0.
+                metric_fields["goalie_total_adjustment"] = away_rate + home_rate - sum(rates)
+                metric_fields["home_confirmed_goalie_adjustment"] = rates[0] - away_rate
+                metric_fields["away_confirmed_goalie_adjustment"] = rates[1] - home_rate
                 model = distribution(away_rate, home_rate)
                 comparison = []
                 for side in ("away", "home"):
@@ -480,7 +482,7 @@ def forecast(games, start, end, lines, as_of=None, inputs=None):
                 rows.append({
                     "version": PRIMARY_VERSION if inputs is not None else VERSION,
                     "away_back_to_back": away_back_to_back, "home_back_to_back": home_back_to_back,
-                    "scoring_source": scoring_source, **goalie_fields, **metric_fields, **rest_fields,
+                    "scoring_source": scoring_source, **goalie_fields, **metric_fields, **rest_fields, **live_fields,
                     "game_id": game["id"], "date": day,
                     "start_et": kickoff.astimezone(EASTERN).isoformat(),
                     "ratings_through": ratings_through,
@@ -654,13 +656,14 @@ def add_market_checks(row):
         if float(row["line"]) == 6.5 and over_65_shootout(row):
             row["over_tier"] = "PLAY"
         line = float(row["line"])
-        if line == 5.5 and row["over_tier"] in {"PLAY", "TOP PLAY"}:
+        if line == 5.5 and row["over_tier"] != ANTI_STEAM_PASS:
             goals = (row.get("away_reg_goals"), row.get("home_reg_goals"))
             valid = all(isinstance(value, (int, float)) and math.isfinite(value) for value in goals)
             priced = all(implied_probability(row.get(f"{side}_moneyline")) is not None
                          for side in ("away", "home"))
-            if valid and priced and any(
-                    int(row[f"{favorite}_moneyline"]) <= TRAP_MONEYLINE
+            if valid and any(
+                    implied_probability(row.get(f"{favorite}_moneyline")) is not None
+                    and int(row[f"{favorite}_moneyline"]) <= TRAP_MONEYLINE
                     and row[f"{opponent}_reg_goals"] < TRAP_UNDERDOG_GOALS
                     for favorite, opponent in (("away", "home"), ("home", "away"))):
                 row["over_tier"] = FAVORITE_TRAP_PASS
@@ -711,6 +714,7 @@ def market_board(rows, sides=("over", "under")):
         "market_win_probability": row.get(f"{side}_market_win_probability"),
         "three_way_win_probability": row.get(f"{side}_three_way_win_probability"),
         "tier": row[f"{side}_tier"],
+        "reason": reason_text(row, side),
         "anti_steam_drop": row.get("anti_steam_drop"),
         "pregame_peak_total": row.get("pregame_peak_total"),
         "main_total_drop": row.get("main_total_drop"),
@@ -930,12 +934,16 @@ def daily_board(path, rows, today, as_of, archive):
                     previous[row["game_id"]] = row
 
     board = {key: row for key, row in previous.items() if as_of >= parse_time(row["start_et"])}
-    for row in rows:
-        if row["date"] != day or not standard_main_line(row):
+    candidates = sorted(rows, key=lambda row: not standard_main_line(row))
+    seen = set()
+    for row in candidates:
+        if row["date"] != day or (not standard_main_line(row) and
+                                 not (row["market"] == "hypothetical" and float(row["line"]) == 5.5)):
             continue
         key = str(row["game_id"])
-        if key in board:
+        if key in board or key in seen:
             continue
+        seen.add(key)
         if as_of >= parse_time(row["start_et"]):
             if key in previous:
                 board[key] = previous[key]
@@ -943,7 +951,8 @@ def daily_board(path, rows, today, as_of, archive):
             board[key] = row
 
     # Retain the last known quote across a temporary pregame feed gap for later locking.
-    previous.update(board)
+    previous.update({key: row for key, row in board.items()
+                     if standard_main_line(row) or key not in previous or not standard_main_line(previous[key])})
     write_json(state, list(previous.values()))
     return sorted(board.values(), key=lambda row: (row["start_et"], int(row["game_id"])))
 
@@ -965,9 +974,124 @@ def decision_text(game, side, tier):
     return " ".join([tier, *tags])
 
 
+def reason_text(game, side):
+    def below_floor(value, floor):
+        rounded = f"{value:.2f}"
+        return rounded if float(rounded) < floor else str(value)
+
+    def signal_driver(threshold):
+        probability = game.get(f"{side}_three_way_win_probability")
+        if probability is None:
+            return "Passed: Scoring signals unavailable or invalid"
+        signals = {"baseline": game.get(f"baseline_p_{side}"), "model": game.get(f"p_{side}"),
+                   "market": game.get(f"{side}_market_win_probability")}
+        failed = [f"{name} {value:.2%}" for name, value in signals.items()
+                  if isinstance(value, (int, float)) and value <= .50]
+        return ("Passed: " + ", ".join(failed) + " <= 50%" if failed else
+                f"Passed: Consensus {probability:.2%} < {threshold:.1%}")
+
+    goalie_parts = []
+    for team in ("away", "home"):
+        code = game[team]
+        if game.get(f"{team}_goalie_status") != "NHL_CONFIRMED":
+            goalie_parts.append(f"{code} unconfirmed [GOALIE_UNCONFIRMED]")
+            continue
+        name = game.get(f"{team}_selected_goalie") or code + " starter"
+        sv = game.get(f"{team}_goalie_last10_save_pct")
+        form = f"{float(sv):.3f} SV%, last {game.get(f'{team}_goalie_last10_games', 0)} starts" if sv is not None else "recent SV% unavailable"
+        backup = " backup" if game.get(f"{team}_goalie_is_backup") else " starter"
+        goalie_parts.append(f"Confirmed {name}{backup} ({form})")
+    injuries = []
+    for team in ("away", "home"):
+        status = game.get(f"{team}_injury_status", "UNAVAILABLE")
+        forwards = game.get(f"{team}_missing_top6_forwards")
+        defense = game.get(f"{team}_missing_top4_defensemen")
+        if forwards or defense:
+            injuries.append(f"{game[team]} missing {forwards or 0} top-6 forwards, {defense or 0} top-4 defensemen (IR/OUT/DTD)")
+        elif status == "READY":
+            injuries.append(f"{game[team]} no key top-6/top-4 injuries")
+        if status != "READY":
+            injuries.append(f"{game[team]} injury coverage {'partial' if status == 'PARTIAL' else 'unavailable'}")
+    tier = (game.get(f"{side}_tier") or "PASS") if game["market"] != "hypothetical" else "PASS"
+    away, home = game.get("away_reg_goals"), game.get("home_reg_goals")
+    valid_goals = all(isinstance(v, (int, float)) and math.isfinite(v) for v in (away, home))
+    if tier == FAVORITE_TRAP_PASS:
+        favorite, underdog = next((favorite, underdog)
+                                 for favorite, underdog in (("away", "home"), ("home", "away"))
+                                 if implied_probability(game.get(f"{favorite}_moneyline")) is not None
+                                 and int(game[f"{favorite}_moneyline"]) <= TRAP_MONEYLINE
+                                 and game[f"{underdog}_reg_goals"] < TRAP_UNDERDOG_GOALS)
+        driver = (f"Passed: Heavy-favorite trap ({game[favorite]} {int(game[f'{favorite}_moneyline']):+d} ML; "
+                  f"{game[underdog]} {below_floor(game[f'{underdog}_reg_goals'], 2.50)} goals < 2.50)")
+    elif tier == TEAM_FLOOR_PASS:
+        driver = (f"Passed: One-sided projection ({below_floor(min(away, home), 2.65)} goals < 2.65 floor)"
+                  if valid_goals else "Passed: Team projection unavailable")
+    elif tier == TRAP_DATA_PASS:
+        driver = "Passed: Favorite-trap moneylines unavailable"
+    elif tier == ANTI_STEAM_PASS:
+        driver = "Passed: Observed pregame total dropped at least 0.5 goals"
+    elif tier == GOALIE_PASS:
+        driver = "Passed: Both confirmed goalies have at least .912 season SV%"
+    elif tier == NON_TARGET_PASS:
+        if side == "under":
+            driver = "Passed: Under totals are non-target"
+        elif float(game["line"]) != 6.5:
+            driver = "Passed: Only Over 5.5 and qualifying Over 6.5 are targeted"
+        elif implied_probability(game.get("over_american")) is None:
+            driver = "Passed: Over 6.5 price unavailable"
+        elif int(game["over_american"]) < OVER_65_MAX_PRICE:
+            driver = f"Passed: Over 6.5 price {int(game['over_american']):+d} worse than -145"
+        elif not valid_goals:
+            driver = "Passed: Over 6.5 team projections unavailable"
+        elif min(away, home) < OVER_65_FLOOR:
+            driver = f"Passed: Over 6.5 projection {below_floor(min(away, home), 2.95)} goals < 2.95 floor"
+        elif min(away, home) < OVER_65_TEAM_GOALS and away + home < OVER_65_COMBINED_GOALS:
+            driver = f"Passed: Over 6.5 shootout floor unmet (combined {away + home:.2f} < 6.55; one team < 3.00)"
+        else:
+            driver = signal_driver(OVER_65_MIN_WIN)
+    elif tier in {"PLAY", "TOP PLAY"}:
+        floor = 2.95 if float(game["line"]) == 6.5 else 2.65
+        driver = (f"Play: Two-sided {away:.2f}/{home:.2f} goals >= {floor:.2f}; "
+                  f"{game[f'{side}_three_way_win_probability']:.2%} consensus, all signals > 50%")
+        if all(game.get(f"{team}_goalie_status") == "NHL_CONFIRMED"
+               and isinstance(game.get(f"{team}_goalie_save_pct"), (int, float))
+               and .912 <= game[f"{team}_goalie_save_pct"] <= 1 for team in ("away", "home")):
+            driver += "; downgraded for strong confirmed goalies"
+    elif any(game.get(f"{team}_american") in (None, "") for team in ("over", "under")):
+        driver = "Passed: Market prices unavailable"
+    else:
+        threshold = OVER_55_MIN_WIN if float(game["line"]) == 5.5 else OVER_65_MIN_WIN
+        driver = signal_driver(threshold)
+    adjustment = game.get("goalie_total_adjustment")
+    if adjustment:
+        goalie_parts.append(f"goalie adjustment {float(adjustment):+.2f} goals")
+    return "; ".join([*goalie_parts, f"rest: {rest_caution(game)}", *injuries, driver])
+
+
+def daily_slate_records(rows, as_of):
+    records = []
+    for game in rows:
+        for side in ("over", "under"):
+            tier = (game.get(f"{side}_tier") or "PASS") if game["market"] != "hypothetical" else "PASS"
+            price = game.get(f"{side}_american")
+            priced = game["market"] != "hypothetical" and implied_probability(price) is not None
+            records.append({
+                "sport": "NHL", "start_et": game["start_et"],
+                "matchup": f"{game['away']} @ {game['home']}", "market": side.title(),
+                "main_line": game["line"] if game["market"] != "hypothetical" else None,
+                "projection": game["projected_total"], "edge": game.get(f"{side}_model_gap_pp") if priced else None,
+                "odds": int(price) if priced else None,
+                "decision": "PLAY" if tier in {"PLAY", "TOP PLAY"} else "PASS", "tier": tier,
+                "reason": reason_text(game, side),
+                "updated_at": game.get("forecast_at_utc") or as_of.isoformat(),
+            })
+    return records
+
+
 def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("archive")):
     """Publish the full board and export only eligible pregame legs."""
-    main_lines = daily_board(path, rows, today, as_of, archive)
+    evaluated = daily_board(path, rows, today, as_of, archive)
+    main_lines = [game for game in evaluated if standard_main_line(game)]
     locked_count = sum(as_of >= parse_time(game["start_et"]) for game in main_lines)
     timestamp = as_of.astimezone(EASTERN).strftime("%Y-%m-%d %I:%M %p %Z")
     page = [f"# NHL {PRIMARY_VERSION.upper()} picks — {today.isoformat()}", "", f"Last updated **{timestamp}**", "",
@@ -975,7 +1099,8 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
             "Over floors: **2.65 goals per team at 5.5**, **2.95 per team at 6.5** (unrounded). "
             "See confirmed goalie adjustments below; missing trap inputs block Over 5.5.", "",
             f"Standard FanDuel main lines available for **{len(main_lines) - locked_count} of {upcoming_count}** upcoming games. "
-            f"Locked games: **{locked_count}**.", "", "[Upcoming picks JSON](latest_picks.json)"]
+            f"Locked games: **{locked_count}**.", "", "[Upcoming picks JSON](latest_picks.json) · "
+            "[All evaluated games JSON](daily_slate.json)"]
 
     def percent(value):
         return "—" if value is None else f"{value:.2%}"
@@ -983,8 +1108,8 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
     if main_lines:
         page.extend([
             "",
-            "| Start ET | Matchup | Rest / Caution | Away Proj Goals | Home Proj Goals | Projected goals | Side | FanDuel odds | Simple baseline % | Matchup model % | Market Win % | 3-Way Win % | Decision |",
-            "|---|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|",
+            "| Start ET | Matchup | Rest / Caution | Away Proj Goals | Home Proj Goals | Projected goals | Side | FanDuel odds | Simple baseline % | Matchup model % | Market Win % | 3-Way Win % | Decision | Reason |",
+            "|---|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|---|",
         ])
 
     candidates = []
@@ -1007,7 +1132,7 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
             cells = (start, matchup, rest_caution(game), *goal_cells, f"{game['projected_total']:.2f}", pick, price_text,
                      percent(game[f"baseline_p_{side}"]), percent(game[f"p_{side}"]),
                      percent(game.get(f"{side}_market_win_probability")), percent(three_way),
-                     decision_text(game, side, tier))
+                     decision_text(game, side, tier), reason_text(game, side).replace("|", "/").replace("\n", " "))
             page.append("| " + " | ".join(cells) + " |")
             eligible = (not locked and side == "over" and three_way is not None and price_text != "—"
                         and ((float(game["line"]) == 5.5 and tier in {"TOP PLAY", "PLAY"})
@@ -1023,6 +1148,7 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
 
     picks.sort(key=lambda item: -item["three_way_win_pct"])
     write_json(path.with_name("latest_picks.json"), picks)
+    write_json(path.with_name("daily_slate.json"), daily_slate_records(evaluated, as_of))
     legs = {}
     for candidate in sorted(candidates, key=lambda candidate: -candidate[0]):
         legs.setdefault(candidate[1], candidate)
@@ -1064,7 +1190,8 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
     if diagnostics:
         page.extend(["", "## Fallback diagnostics", "",
                      "Unavailable secondary team metrics use the score baseline. Unconfirmed or unavailable "
-                     "goalie components use zero. Missing moneylines or offense rankings block Over 5.5.",
+                     "goalie components use zero. Missing moneylines block Over 5.5. Missing injury "
+                     "coverage is unknown, not evidence of a healthy roster.",
                      "", *diagnostics])
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1132,7 +1259,13 @@ def main():
     if args.mode == "daily":
         events = nhl_automation.fan_duel_payload()
         if inputs and seasons:
-            team_frame, goalie_frame = nhl_automation.summary_frames(seasons[-1])
+            try:
+                team_frame, goalie_frame = nhl_automation.summary_frames(seasons[-1])
+            except (OSError, ValueError) as error:
+                print(f"MoneyPuck season summaries unavailable: {error}")
+                import pandas as pd
+                team_frame = pd.DataFrame(columns=["team"])
+                goalie_frame = pd.DataFrame(columns=["team", "playerId", "name", "xGoals", "goals", "icetime", "games_played"])
             snapshot_at = datetime.now(timezone.utc)
             slate = [g for g in games if start.isoformat() <= g["date"] <= end.isoformat()
                      and g["gameState"] in {"FUT", "PRE"} and parse_time(g["startTimeUTC"]) > snapshot_at]
@@ -1142,9 +1275,20 @@ def main():
             except (OSError, ValueError, KeyError) as error:
                 print(f"Recent MoneyPuck goalie games unavailable: {error}")
                 goalie_games = {}
-            goalie_choices = nhl_automation.daily_goalies(goalie_frame, games, slate, today.isoformat(), goalie_games)
+            rosters = nhl_automation.live_rosters(slate)
+            contexts = nhl_automation.live_game_context(slate, rosters)
+            profiles = nhl_automation.live_goalie_profiles(seasons[-1], today.isoformat(), goalie_games)
+            top_shots = nhl_automation.live_shot_offenses(seasons[-1], today.isoformat())
+            goalie_choices = nhl_automation.daily_goalies(
+                goalie_frame, games, slate, today.isoformat(), goalie_games, contexts=contexts, profiles=profiles)
+            live_fields = {}
+            for game in slate:
+                fields = contexts[game["id"]][1]
+                fields.update({f"{side}_top12_shot_offense": game[f"{side}Team"]["id"] in top_shots
+                               for side in ("away", "home")})
+                live_fields[game["id"]] = fields
             print(f"MoneyPuck daily team ratings matched official game counts for {len(daily_rates)} teams.")
-            inputs = team_stats, daily_rates, goalie_choices, underlying_stats, powerplays
+            inputs = team_stats, daily_rates, goalie_choices, underlying_stats, powerplays, live_fields
         as_of = datetime.now(timezone.utc)
         quotes = nhl_automation.match_quotes(events, games, as_of)
         moneylines = nhl_automation.match_moneylines(events, games, as_of)

@@ -8,6 +8,7 @@ from math import isfinite
 import os
 from pathlib import Path
 import re
+import sys
 import unicodedata
 import time
 from urllib.error import HTTPError, URLError
@@ -19,6 +20,7 @@ import pandas as pd
 MP = "https://moneypuck.com/moneypuck/playerData/seasonSummary"
 ODDS_URL = "https://api.the-odds-api.com/v4/sports/icehockey_nhl/odds"
 NHL = "https://api-web.nhle.com/v1/gamecenter"
+NHL_WEB = "https://api-web.nhle.com/v1"
 ALIASES = {"TB": "TBL", "LA": "LAK", "SJ": "SJS", "NJ": "NJD", "VEG": "VGK",
            "WAS": "WSH", "UTAH": "UTA", "PHX": "ARI"}
 PAPER_COLUMNS = (
@@ -55,7 +57,10 @@ def team_matches(name, team):
 def request_json(url):
     request = Request(url, headers={"User-Agent": "NHL-Scoring-Model/2.2"})
     with urlopen(request, timeout=20) as response:
-        return json.load(response)
+        payload = json.load(response)
+    if not isinstance(payload, dict):
+        raise ValueError("NHL structured feed must be a JSON object")
+    return payload
 
 
 def odds_health(response, detail):
@@ -230,8 +235,13 @@ def goalie_ratings(frame):
 def official_starters(game):
     try:
         payload = request_json(f"{NHL}/{game['id']}/landing")
-    except (OSError, ValueError):
+    except (OSError, ValueError) as exc:
+        print(f"NHL starter confirmation unavailable for {game['id']}: {exc}", file=sys.stderr)
         return {}
+    return extract_starters(payload, game)
+
+
+def extract_starters(payload, game):
     if payload.get("id") != game["id"] or payload.get("gameState") not in {"FUT", "PRE"}:
         return {}
     team_ids = {game[side]["id"]: side for side in ("awayTeam", "homeTeam")}
@@ -256,6 +266,183 @@ def official_starters(game):
     return {side: next(iter(ids)) for side, ids in candidates.items() if len(ids) == 1}
 
 
+def live_rosters(slate):
+    """Read explicit injury flags only; roster omissions are not injury evidence."""
+    teams = {team_code(g[side]["abbrev"]) for g in slate for side in ("awayTeam", "homeTeam")}
+
+    def load(code):
+        try:
+            roster = request_json(f"{NHL_WEB}/roster/{code}/current")
+            stats = request_json(f"{NHL_WEB}/club-stats/{code}/now")
+            skaters = stats["skaters"]
+            if not isinstance(skaters, list):
+                raise ValueError("Invalid NHL skater summary")
+            players = {p["id"]: p for group in ("forwards", "defensemen", "goalies")
+                       for p in roster[group]}
+            return code, (players, skaters)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print(f"NHL roster/injury coverage unavailable for {code}: {exc}", file=sys.stderr)
+            return code, None
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        return dict(pool.map(load, sorted(teams)))
+
+
+def skater_absences(roster, game_players=()):
+    """Rank regulars by season TOI; DTD contributes half the OUT/IR heuristic."""
+    empty = {"injury_status": "UNAVAILABLE", "missing_top6_forwards": None,
+             "missing_top4_defensemen": None, "injury_attack_adjustment": 0.,
+             "injury_defense_adjustment": 0.}
+    if roster is None:
+        return empty
+    players, skaters = roster
+    statuses = {}
+    for player in [*players.values(), *game_players]:
+        status = player.get("injuryStatus")
+        if status is not None:
+            player_id = player.get("playerId", player.get("id"))
+            if player_id is not None:
+                statuses[player_id] = str(status).upper()
+    # Public NHL responses often omit injuryStatus entirely, including healthy players.
+    if not statuses:
+        return empty
+    groups = {"F": [], "D": []}
+    for player in skaters:
+        position = player.get("positionCode", players.get(player["playerId"], {}).get("positionCode"))
+        toi = player.get("avgTimeOnIcePerGame")
+        if position not in {"C", "L", "R", "F", "D"} or not isinstance(toi, (int, float)) or not isfinite(toi):
+            continue
+        groups["D" if position == "D" else "F"].append((toi, player["playerId"]))
+    if len(groups["F"]) < 6 or len(groups["D"]) < 4:
+        return empty
+    result = dict(empty, injury_status="PARTIAL")
+    for group, limit, count_key, adjustment_key, weight in (
+            ("F", 6, "missing_top6_forwards", "injury_attack_adjustment", -.15),
+            ("D", 4, "missing_top4_defensemen", "injury_defense_adjustment", .10)):
+        regulars = [player for _, player in sorted(groups[group], reverse=True)[:limit]]
+        missing = [statuses.get(player) for player in regulars if statuses.get(player) in {"IR", "OUT", "DTD"}]
+        result[count_key] = len(missing)
+        result[adjustment_key] = weight * sum(.5 if status == "DTD" else 1. for status in missing)
+    regulars = [player for group, limit in (("F", 6), ("D", 4))
+                for _, player in sorted(groups[group], reverse=True)[:limit]]
+    if all(player in statuses for player in regulars):
+        result["injury_status"] = "READY"
+    return result
+
+
+def live_game_context(slate, rosters):
+    def load(game):
+        try:
+            landing = request_json(f"{NHL}/{game['id']}/landing")
+            if landing.get("id") != game["id"] or landing.get("gameState") not in {"FUT", "PRE"}:
+                raise ValueError("Mismatched or non-pregame NHL landing")
+        except (OSError, ValueError) as exc:
+            print(f"NHL game-center coverage unavailable for {game['id']}: {exc}", file=sys.stderr)
+            landing = {}
+        fields = {}
+        injury_players = defaultdict(list)
+        team_ids = {game[f"{side}Team"]["id"]: side for side in ("away", "home")}
+
+        def visit(node, side=None):
+            if isinstance(node, list):
+                for item in node:
+                    visit(item, side)
+            elif isinstance(node, dict):
+                own_side = team_ids.get(node.get("teamId"), side)
+                if "injuryStatus" in node and own_side is not None:
+                    injury_players[own_side].append(node)
+                for key, value in node.items():
+                    child_side = key.removesuffix("Team") if key in {"awayTeam", "homeTeam"} else own_side
+                    visit(value, child_side)
+
+        visit(landing)
+        starters = extract_starters(landing, game)
+        for side in ("away", "home"):
+            roster = rosters.get(team_code(game[f"{side}Team"]["abbrev"]))
+            try:
+                coverage = skater_absences(roster, injury_players[side])
+            except (ValueError, KeyError, TypeError) as exc:
+                print(f"NHL injury coverage invalid for {game['id']} {side}: {exc}", file=sys.stderr)
+                coverage = skater_absences(None)
+            fields.update({f"{side}_{key}": value for key, value in coverage.items()})
+            player = roster[0].get(starters.get(f"{side}Team"), {}) if roster else {}
+            name = " ".join(player.get(key, {}).get("default", "") for key in ("firstName", "lastName")).strip()
+            if name:
+                fields[f"{side}_selected_goalie"] = name
+        return game["id"], (starters, fields)
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        return dict(pool.map(load, slate))
+
+
+def live_goalie_profiles(season, today, goalie_games):
+    """Join official started-game summaries to MoneyPuck GSAx, strictly before today."""
+    try:
+        rows = []
+        start = 0
+        while True:
+            params = urlencode({"isAggregate": "false", "isGame": "true", "start": start, "limit": 100,
+                                "cayenneExp": f'seasonId={season}{season + 1} and gameTypeId=2 '
+                                f'and gameDate<"{today}"'})
+            payload = request_json(f"https://api.nhle.com/stats/rest/en/goalie/summary?{params}")
+            rows.extend(payload["data"])
+            start += len(payload["data"])
+            if start >= payload["total"]:
+                break
+            if not payload["data"]:
+                raise ValueError("Incomplete NHL goalie summaries")
+        history = defaultdict(list)
+        for row in rows:
+            if row["gamesStarted"] != 1 or row["gameDate"][:10] >= today:
+                continue
+            history[row["goalieId"]].append(row)
+        profiles = {}
+        for player, starts in history.items():
+            starts = sorted(starts, key=lambda row: (row["gameDate"], row["gameId"]))[-10:]
+            shots = sum(row["shotsAgainst"] for row in starts)
+            saves = sum(row["saves"] for row in starts)
+            if not 0 <= saves <= shots or shots <= 0:
+                print(f"NHL recent SV% unavailable for {player}: invalid or zero shots/saves", file=sys.stderr)
+                continue
+            matched = [entry for row in starts for entry in goalie_games.get(row["gameId"], ())
+                       if entry[0] == player]
+            if any(not isfinite(entry[1]) or entry[1] <= 0 or not isfinite(entry[2]) for entry in matched):
+                raise ValueError(f"Invalid MoneyPuck starter metrics for {player}")
+            seconds = sum(entry[1] for entry in matched)
+            gsax = sum(entry[2] for entry in matched)
+            complete = len(matched) == len(starts) and seconds > 0
+            profiles[player] = {"sv": saves / shots, "starts": len(starts),
+                                "gsax": gsax if complete else None, "seconds": seconds if complete else 0.,
+                                "gsax60": gsax * 3600 / seconds if complete else None, "rank": None}
+        ranked = [p["gsax60"] for p in profiles.values() if p["starts"] == 10 and p["gsax60"] is not None]
+        if len(ranked) >= 32:
+            for profile in profiles.values():
+                if profile["starts"] == 10 and profile["gsax60"] is not None:
+                    profile["rank"] = 1 + sum(value > profile["gsax60"] for value in ranked)
+        return profiles
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"NHL last-10-start goalie coverage unavailable: {exc}", file=sys.stderr)
+        return {}
+
+
+def live_shot_offenses(season, today):
+    try:
+        params = urlencode({"limit": -1, "cayenneExp": f'seasonId={season}{season + 1} and gameTypeId=2 '
+                            f'and gameDate<"{today}"'})
+        payload = request_json(f"https://api.nhle.com/stats/rest/en/team/summary?{params}")
+        rows = payload["data"]
+        if len(rows) != payload["total"] or len(rows) != 32:
+            raise ValueError("Incomplete NHL shot-volume rankings")
+        rates = {row["teamId"]: row["shotsForPerGame"] for row in rows}
+        if not all(isinstance(v, (int, float)) and isfinite(v) and v > 0 for v in rates.values()):
+            raise ValueError("Invalid NHL shot-volume rates")
+        cutoff = sorted(rates.values(), reverse=True)[11]
+        return {team for team, rate in rates.items() if rate >= cutoff}
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"NHL shot-volume rankings unavailable: {exc}", file=sys.stderr)
+        return set()
+
+
 def recent_goalie_games(games, goalie_games, today):
     history = defaultdict(list)
     for game in sorted(games, key=lambda g: (g["date"], g["startTimeUTC"], g["id"])):
@@ -268,7 +455,7 @@ def recent_goalie_games(games, goalie_games, today):
     return {key: values[-10:] for key, values in history.items()}
 
 
-def daily_goalies(frame, games, slate, today, goalie_games=None):
+def daily_goalies(frame, games, slate, today, goalie_games=None, *, contexts=None, profiles=None):
     teams, players = goalie_ratings(frame)
     recent = recent_goalie_games(games, goalie_games or {}, today)
     rates60 = defaultdict(list)
@@ -289,8 +476,11 @@ def daily_goalies(frame, games, slate, today, goalie_games=None):
                   {"OFF", "FINAL", "LIVE", "CRIT", "FUT", "PRE"})
         if g.get("gameScheduleState", "OK") == "OK" and g["gameState"] in states:
             by_day[g["date"]].update(g[s]["id"] for s in ("awayTeam", "homeTeam"))
-    with ThreadPoolExecutor(max_workers=6) as pool:
-        verified = list(pool.map(official_starters, [g for g in slate if g["date"] == today]))
+    if contexts is None:
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            verified = list(pool.map(official_starters, [g for g in slate if g["date"] == today]))
+    else:
+        verified = [contexts[g["id"]][0] for g in slate if g["date"] == today]
     official = iter(verified)
     selections = {}
     for game in slate:
@@ -319,9 +509,15 @@ def daily_goalies(frame, games, slate, today, goalie_games=None):
             gsax60 = sum(gsax for gsax, _ in games10) * 3600 / seconds10 if seconds10 > 0 else None
             rank = (1 + sum(value > gsax60 for value in rates60.get(game["id"] // 1_000_000, ()))
                     if gsax60 is not None else None)
+            profile = (profiles or {}).get(item[0], {})
+            if profiles is not None:
+                gsax60, rank = profile.get("gsax60"), profile.get("rank")
             selections[game["id"], side] = (*item, status, backup, save_percentages.get(item[0]),
+                                             profile.get("gsax") if profiles is not None else
                                              sum(gsax for gsax, _ in games10) if games10 else None,
-                                             seconds10, len(games10), gsax60, rank)
+                                             profile.get("seconds", 0) if profiles is not None else seconds10,
+                                             profile.get("starts", 0) if profiles is not None else len(games10),
+                                             gsax60, rank, profile.get("sv"))
     return selections
 
 

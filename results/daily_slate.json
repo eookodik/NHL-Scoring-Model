@@ -92,9 +92,9 @@
     "projection": 6.206925075608233,
     "edge": -0.6814316592886338,
     "odds": -134,
-    "decision": "PASS",
-    "tier": "PASS \u2014 BLOCKED_HEAVY_FAV_TRAP",
-    "reason": "TBL unconfirmed [GOALIE_UNCONFIRMED]; CAR unconfirmed [GOALIE_UNCONFIRMED]; rest: 1d+; TBL injury coverage unavailable; CAR injury coverage unavailable; Passed: Heavy-favorite trap (CAR -245 ML; TBL 2.22 goals < 2.50)",
+    "decision": "PLAY",
+    "tier": "TOP PLAY",
+    "reason": "TBL unconfirmed [GOALIE_UNCONFIRMED]; CAR unconfirmed [GOALIE_UNCONFIRMED]; rest: 1d+; TBL injury coverage unavailable; CAR injury coverage unavailable; Play: Heavy-favorite floor (TBL 2.22 >= 2.05; total 6.21 >= 6.05); 55.91% consensus, all signals > 50%",
     "updated_at": "2026-12-28T22:08:45.610142+00:00"
   },
   {

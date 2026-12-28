@@ -69,6 +69,84 @@ class LiveFeedTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "JSON object"):
                 nhl_automation.request_json("https://example.invalid")
 
+    def test_morning_skate_matches_game_and_status_and_rejects_ambiguity(self):
+        game = {"id": 2026020001, "date": "2026-12-18", "startTimeUTC": "2026-12-19T00:00:00Z",
+                "awayTeam": {"id": 1, "abbrev": "LAK"}, "homeTeam": {"id": 2, "abbrev": "NJD"}}
+        entry = {"dateGmt": "2026-12-19T00:00:00Z", "awayTeamAbbreviation": "LA",
+                 "homeTeamAbbreviation": "NJ", "awayGoalieName": "Goalie One",
+                 "awayNewsStrengthName": "Confirmed", "homeGoalieName": "Goalie Two",
+                 "homeNewsStrengthName": "Likely"}
+        def page(entries):
+            data = {"props": {"pageProps": {"data": entries}}}
+            return io.BytesIO(('<script id="__NEXT_DATA__" type="application/json">' +
+                               json.dumps(data) + '</script>').encode())
+        with patch.object(nhl_automation, "urlopen", return_value=page([entry])):
+            found = nhl_automation.morning_skate_starters([game])
+        self.assertEqual(found, {(game["id"], "awayTeam"): ("Goalie One", "DFO_CONFIRMED"),
+                                 (game["id"], "homeTeam"): ("Goalie Two", "EXPECTED")})
+        with patch.object(nhl_automation, "urlopen", return_value=page([entry, entry])):
+            self.assertEqual(nhl_automation.morning_skate_starters([game]), {})
+        with patch.object(nhl_automation, "urlopen", return_value=page([
+                dict(entry, dateGmt="2026-12-18T12:00:00Z")])):
+            self.assertEqual(nhl_automation.morning_skate_starters([game]), {})
+        with patch.object(nhl_automation, "urlopen", return_value=page([
+                dict(entry, awayNewsStrengthName="Unconfirmed", dateGmt="2026-12-19T00:00:00")])):
+            found = nhl_automation.morning_skate_starters([game])
+            self.assertNotIn((game["id"], "awayTeam"), found)
+        with patch.object(nhl_automation, "urlopen", side_effect=URLError("offline")), patch(
+                "sys.stderr", new_callable=io.StringIO) as stderr:
+            self.assertEqual(nhl_automation.morning_skate_starters([game]), {})
+            self.assertIn("unavailable", stderr.getvalue())
+
+    def test_morning_precedence_rotation_and_expected_adjustment(self):
+        import pandas as pd
+        frame = pd.DataFrame([
+            dict(team=team, playerId=player, name=name, xGoals=20., goals=18., ongoal=200.,
+                 icetime=36000., games_played=games)
+            for team, player, name, games in (("LAK", 1, "One", 20), ("LAK", 2, "Two", 10),
+                                              ("NJD", 3, "Three", 20), ("NJD", 4, "Four", 10))])
+        past = {"id": 2026020001, "date": "2026-12-17", "gameState": "FINAL",
+                "startTimeUTC": "2026-12-17T23:00:00Z",
+                "awayTeam": {"id": 1, "abbrev": "LAK"}, "homeTeam": {"id": 2, "abbrev": "NJD"}}
+        game = {**past, "id": 2026020002, "date": "2026-12-18", "gameState": "FUT"}
+        morning = {(game["id"], "awayTeam"): ("Two", "DFO_CONFIRMED"),
+                   (game["id"], "homeTeam"): ("Four", "EXPECTED")}
+        contexts = {game["id"]: ({"awayTeam": 1}, {})}
+        profiles = {3: {"starts": 9, "last_start": ("2026-12-15", 10)},
+                    4: {"starts": 3, "last_start": ("2026-12-17", 11)}}
+        selected = nhl_automation.daily_goalies(frame, [past, game], [game], "2026-12-18",
+                                                 contexts=contexts, profiles=profiles, morning=morning)
+        self.assertEqual(selected[game["id"], "awayTeam"][:4:3], (1, "NHL_CONFIRMED"))
+        expected = selected[game["id"], "homeTeam"]
+        self.assertEqual(expected[:4:3], (4, "EXPECTED"))
+        self.assertGreater(model.confirmed_goalie_adjustment(expected), 0)
+        contexts = {game["id"]: ({}, {})}
+        selected = nhl_automation.daily_goalies(frame, [past, game], [game], "2026-12-18",
+                                                 contexts=contexts, profiles=profiles, morning=morning)
+        self.assertEqual(selected[game["id"], "awayTeam"][:4:3], (2, "DFO_CONFIRMED"))
+        self.assertGreater(model.confirmed_goalie_adjustment(selected[game["id"], "awayTeam"]), 0)
+        selected = nhl_automation.daily_goalies(frame, [past, game], [game], "2026-12-18",
+                                                 contexts=contexts, profiles=profiles)
+        self.assertEqual(selected[game["id"], "homeTeam"][:4:3], (3, "PROJECTED_BACKUP"))
+        self.assertEqual(model.confirmed_goalie_adjustment(selected[game["id"], "homeTeam"]), 0)
+
+    def test_roster_fallback_and_unmatched_morning_name(self):
+        import pandas as pd
+        frame = pd.DataFrame(columns=["team", "playerId", "name", "xGoals", "goals", "icetime", "games_played"])
+        game = {"id": 2026020001, "date": "2026-12-18", "gameState": "FUT",
+                "startTimeUTC": "2026-12-18T23:00:00Z",
+                "awayTeam": {"id": 1, "abbrev": "LAK"}, "homeTeam": {"id": 2, "abbrev": "NJD"}}
+        roster = {1: {"positionCode": "G", "firstName": {"default": "First"},
+                      "lastName": {"default": "Goalie"}}}
+        with patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            result = nhl_automation.daily_goalies(
+                frame, [game], [game], game["date"], contexts={game["id"]: ({}, {})},
+                rosters={"LAK": (roster, []), "NJD": (roster, [])},
+                morning={(game["id"], "homeTeam"): ("Unknown Name", "EXPECTED")})
+        self.assertEqual(result[game["id"], "awayTeam"][:4], (1, "First Goalie", None, "PROJECTED_STARTER"))
+        self.assertEqual(result[game["id"], "homeTeam"][:4], (None, "Unknown Name", None, "EXPECTED"))
+        self.assertIn("no unique statistics match", stderr.getvalue())
+
     def test_last_ten_starts_exclude_relief_today_and_join_gsax(self):
         rows = [{"gameId": 2026020000 + i, "gameDate": f"2026-12-{i + 1:02d}",
                  "goalieId": 12, "gamesStarted": 1, "shotsAgainst": 30, "saves": 28}
@@ -169,7 +247,8 @@ class LiveFeedTests(unittest.TestCase):
 
     def test_all_evaluated_games_export_and_locked_snapshots(self):
         now = datetime(2026, 12, 18, 22, 1, tzinfo=timezone.utc)
-        row = AntiSteamTests().row(home_reg_goals=2.6499, away_back_to_back=False, home_back_to_back=True)
+        row = AntiSteamTests().row(home_reg_goals=2.6499, away_back_to_back=False, home_back_to_back=True,
+                                   away_goalie_status="DFO_CONFIRMED", home_goalie_status="EXPECTED")
         model.add_market_checks(row)
         unpriced = AntiSteamTests().row(game_id=2, away="MTL", market="hypothetical",
                                        over_american="", under_american="")
@@ -179,9 +258,20 @@ class LiveFeedTests(unittest.TestCase):
             feed = json.loads((path / "daily_slate.json").read_text())
             self.assertEqual(len(feed), 4)
             self.assertEqual(set(feed[0]), {"sport", "start_et", "matchup", "market", "main_line", "projection",
-                                           "edge", "odds", "decision", "tier", "reason", "updated_at"})
+                                           "edge", "odds", "decision", "tier", "reason", "updated_at",
+                                           "baseline_win_pct", "matchup_win_pct", "market_win_pct",
+                                           "consensus_win_pct", "away_goalie_status", "home_goalie_status"})
             priced = next(item for item in feed if item["matchup"] == "LAK @ NJD" and item["market"] == "Over")
             self.assertEqual(priced["decision"], "PASS")
+            self.assertEqual(priced["baseline_win_pct"], 70.)
+            self.assertEqual(priced["matchup_win_pct"], 80.)
+            self.assertAlmostEqual(priced["market_win_pct"], row["over_market_win_probability"] * 100, places=5)
+            self.assertAlmostEqual(priced["consensus_win_pct"], row["over_three_way_win_probability"] * 100, places=5)
+            self.assertEqual((priced["away_goalie_status"], priced["home_goalie_status"]), ("CONFIRMED", "EXPECTED"))
+            under = next(item for item in feed if item["matchup"] == "LAK @ NJD" and item["market"] == "Under")
+            self.assertEqual((under["baseline_win_pct"], under["matchup_win_pct"]), (30., 20.))
+            self.assertIsNone(feed[0]["market_win_pct"])
+            self.assertIsNone(feed[0]["consensus_win_pct"])
             self.assertIn("2.6499 goals < 2.65", priced["reason"])
             self.assertIn("Home B2B", priced["reason"])
             self.assertIn("injury coverage unavailable", priced["reason"])
@@ -194,6 +284,9 @@ class LiveFeedTests(unittest.TestCase):
             self.assertEqual(len(locked), 4)
             self.assertTrue(all(item["updated_at"] == row["forecast_at_utc"] for item in locked))
             self.assertEqual(locked[-1]["projection"], row["projected_total"])
+            self.assertEqual(locked[-1]["consensus_win_pct"], priced["consensus_win_pct"]
+                             if locked[-1]["market"] == "Over" else
+                             round(row["under_three_way_win_probability"] * 100, 6))
 
     def test_quote_gap_does_not_replace_last_priced_snapshot_for_locking(self):
         now = datetime(2026, 12, 18, 22, 1, tzinfo=timezone.utc)
@@ -515,10 +608,10 @@ class GuardrailTests(unittest.TestCase):
             report = (path / "README.md").read_text()
             self.assertIn("Passed: Heavy-favorite trap", report)
             self.assertIn("2.05", report)
-            self.assertIn("Confirmed goalie adjustments", report)
+            self.assertIn("Goalie adjustments", report)
             self.assertIn("## Table 1: Over Totals", report)
             self.assertIn("## Table 2: Under Totals", report)
-            self.assertEqual(report.count("| Start ET | Matchup | Proj (A-H) | Pick / Odds | Win % | Decision | Reason |"), 2)
+            self.assertEqual(report.count("| Start ET | Matchup | Proj (A-H) | Pick / Odds | Win % (Base / Match / Mkt) | Decision | Reason |"), 2)
             self.assertEqual(json.loads((path / "latest_picks.json").read_text()), [])
 
     def test_moneylines_match_by_team_and_reject_post_start_quotes(self):
@@ -582,7 +675,7 @@ class UnderlyingMetricsTests(unittest.TestCase):
         games[-1] = game
         return games, metrics
 
-    def test_forecast_uses_metrics_and_only_confirmed_goalie_in_primary(self):
+    def test_forecast_uses_metrics_and_announced_goalies_in_primary(self):
         games, metrics = self.fixture()
         target = games[-1]
         day = date.fromisoformat(target["date"])
@@ -599,11 +692,15 @@ class UnderlyingMetricsTests(unittest.TestCase):
 
         projected = forecast("PROJECTED_STARTER")
         confirmed = forecast("NHL_CONFIRMED")
+        expected = forecast("EXPECTED")
+        dfo_confirmed = forecast("DFO_CONFIRMED")
         self.assertEqual(confirmed["version"], "v2.5")
         self.assertEqual(confirmed["metrics_status"], "READY")
         self.assertAlmostEqual(projected["away_reg_goals"] - confirmed["away_reg_goals"], .15)
         self.assertEqual(projected["home_confirmed_goalie_adjustment"], 0.)
         self.assertAlmostEqual(confirmed["home_confirmed_goalie_adjustment"], .15)
+        self.assertAlmostEqual(expected["away_reg_goals"], confirmed["away_reg_goals"])
+        self.assertAlmostEqual(dfo_confirmed["away_reg_goals"], confirmed["away_reg_goals"])
         changed = dict(metrics)
         for game in games[-2:]:
             changed[game["id"]] = {side: (100, 100, 100, 100, 30) for side in (1, 2)}
@@ -625,7 +722,7 @@ class UnderlyingMetricsTests(unittest.TestCase):
         self.assertNotIn("Metrics Unavailable", row["under_tier"])
         self.assertIn("AWAY_5V5_HISTORY_UNAVAILABLE", row["fallback_notes"])
         self.assertIn("HOME_PP_PK_UNAVAILABLE", row["fallback_notes"])
-        self.assertIn("AWAY_GOALIE_UNCONFIRMED", row["fallback_notes"])
+        self.assertIn("AWAY_GOALIE_PROJECTED_OR_UNAVAILABLE", row["fallback_notes"])
         self.assertEqual(row["away_confirmed_goalie_adjustment"], 0.)
 
     def test_fallback_qualifying_overs_populate_parlay_and_diagnostics(self):
@@ -714,7 +811,8 @@ class UnderlyingMetricsTests(unittest.TestCase):
             model.publish_daily_picks(path / "README.md", [row], date(2026, 12, 18),
                                       datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc), 1, path)
             page = (path / "README.md").read_text()
-            self.assertIn("| Start ET | Matchup | Proj (A-H) | Pick / Odds | Win % | Decision | Reason |", page)
+            self.assertIn("| Start ET | Matchup | Proj (A-H) | Pick / Odds | Win % (Base / Match / Mkt) | Decision | Reason |", page)
+            self.assertIn("58.7% (60.0 / 60.0 / 56.2)", page)
             self.assertIn("Rest: Unknown", page)
             self.assertIn("3.10 - 3.05 (7.00)", page)
             self.assertEqual(json.loads((path / "latest_picks.json").read_text())[0]["decision"],

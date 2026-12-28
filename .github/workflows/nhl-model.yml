@@ -27,13 +27,11 @@ on:
         description: Optional end date (YYYY-MM-DD)
         type: string
   schedule:
-    - cron: '43 10 * * *'
+    - cron: '30 13 * * *'
       timezone: America/New_York
-    - cron: '13 12 * * *'
+    - cron: '30 16 * * *'
       timezone: America/New_York
-    - cron: '13 18 * * *'
-      timezone: America/New_York
-    - cron: '43 18 * * *'
+    - cron: '35 18 * * *'
       timezone: America/New_York
 
 permissions:

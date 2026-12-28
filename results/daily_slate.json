@@ -17,7 +17,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "Confirmed Michal Postava backup (recent SV% unavailable); Confirmed Colten Ellis backup (recent SV% unavailable); goalie adjustment -0.09 goals; rest: 1d+; DET injury coverage unavailable; BUF injury coverage unavailable; Passed: Over 6.5 projection 2.80 goals < 2.95 floor",
-    "updated_at": "2026-12-28T22:53:11.046533+00:00"
+    "updated_at": "2026-12-28T22:55:02.206001+00:00"
   },
   {
     "sport": "NHL",
@@ -37,7 +37,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "Confirmed Michal Postava backup (recent SV% unavailable); Confirmed Colten Ellis backup (recent SV% unavailable); goalie adjustment -0.09 goals; rest: 1d+; DET injury coverage unavailable; BUF injury coverage unavailable; Passed: Under totals are non-target",
-    "updated_at": "2026-12-28T22:53:11.046533+00:00"
+    "updated_at": "2026-12-28T22:55:02.206001+00:00"
   },
   {
     "sport": "NHL",
@@ -57,7 +57,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "Projected Juuse Saros starter (recent SV% unavailable); Confirmed Akira Schmid backup (recent SV% unavailable); goalie adjustment +0.11 goals; rest: 1d+; NSH injury coverage unavailable; FLA injury coverage unavailable; Passed: baseline 45.50%, model 47.95%, market 47.64% <= 50%",
-    "updated_at": "2026-12-28T22:53:11.046533+00:00"
+    "updated_at": "2026-12-28T22:55:02.206001+00:00"
   },
   {
     "sport": "NHL",
@@ -77,7 +77,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "Projected Juuse Saros starter (recent SV% unavailable); Confirmed Akira Schmid backup (recent SV% unavailable); goalie adjustment +0.11 goals; rest: 1d+; NSH injury coverage unavailable; FLA injury coverage unavailable; Passed: Under totals are non-target",
-    "updated_at": "2026-12-28T22:53:11.046533+00:00"
+    "updated_at": "2026-12-28T22:55:02.206001+00:00"
   },
   {
     "sport": "NHL",
@@ -97,7 +97,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "Confirmed Tristan Jarry backup (recent SV% unavailable); Confirmed Logan Thompson starter (recent SV% unavailable); goalie adjustment +0.01 goals; rest: EDM: Road B2B; EDM injury coverage unavailable; WSH injury coverage unavailable; Passed: Over 6.5 projection 2.91 goals < 2.95 floor",
-    "updated_at": "2026-12-28T22:53:11.046533+00:00"
+    "updated_at": "2026-12-28T22:55:02.206001+00:00"
   },
   {
     "sport": "NHL",
@@ -117,7 +117,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "Confirmed Tristan Jarry backup (recent SV% unavailable); Confirmed Logan Thompson starter (recent SV% unavailable); goalie adjustment +0.01 goals; rest: EDM: Road B2B; EDM injury coverage unavailable; WSH injury coverage unavailable; Passed: Under totals are non-target",
-    "updated_at": "2026-12-28T22:53:11.046533+00:00"
+    "updated_at": "2026-12-28T22:55:02.206001+00:00"
   },
   {
     "sport": "NHL",
@@ -137,7 +137,7 @@
     "decision": "PLAY",
     "tier": "PLAY",
     "reason": "Projected Andrei Vasilevskiy starter (recent SV% unavailable); Confirmed Pyotr Kochetkov starter (recent SV% unavailable); goalie adjustment -0.09 goals; rest: 1d+; TBL injury coverage unavailable; CAR injury coverage unavailable; Play: Heavy-favorite floor (TBL 2.13 >= 2.05; total 6.12 >= 6.05); 55.43% consensus, all signals > 50%",
-    "updated_at": "2026-12-28T22:53:11.046533+00:00"
+    "updated_at": "2026-12-28T22:55:02.206001+00:00"
   },
   {
     "sport": "NHL",
@@ -157,7 +157,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "Projected Andrei Vasilevskiy starter (recent SV% unavailable); Confirmed Pyotr Kochetkov starter (recent SV% unavailable); goalie adjustment -0.09 goals; rest: 1d+; TBL injury coverage unavailable; CAR injury coverage unavailable; Passed: Under totals are non-target",
-    "updated_at": "2026-12-28T22:53:11.046533+00:00"
+    "updated_at": "2026-12-28T22:55:02.206001+00:00"
   },
   {
     "sport": "NHL",
@@ -177,7 +177,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "Confirmed Alex Nedeljkovic backup (recent SV% unavailable); Confirmed Stuart Skinner starter (recent SV% unavailable); goalie adjustment +0.13 goals; rest: 1d+; SJS injury coverage unavailable; WPG injury coverage unavailable; Passed: Over 6.5 projection 2.82 goals < 2.95 floor",
-    "updated_at": "2026-12-28T22:53:11.046533+00:00"
+    "updated_at": "2026-12-28T22:55:02.206001+00:00"
   },
   {
     "sport": "NHL",
@@ -197,7 +197,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "Confirmed Alex Nedeljkovic backup (recent SV% unavailable); Confirmed Stuart Skinner starter (recent SV% unavailable); goalie adjustment +0.13 goals; rest: 1d+; SJS injury coverage unavailable; WPG injury coverage unavailable; Passed: Under totals are non-target",
-    "updated_at": "2026-12-28T22:53:11.046533+00:00"
+    "updated_at": "2026-12-28T22:55:02.206001+00:00"
   },
   {
     "sport": "NHL",
@@ -217,7 +217,7 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "Expected Anton Forsberg backup (recent SV% unavailable); Confirmed Kevin Lankinen backup (recent SV% unavailable); goalie adjustment +0.14 goals; rest: 1d+; LAK injury coverage unavailable; VAN injury coverage unavailable; Passed: Over 6.5 projection 2.47 goals < 2.95 floor",
-    "updated_at": "2026-12-28T22:53:11.046533+00:00"
+    "updated_at": "2026-12-28T22:55:02.206001+00:00"
   },
   {
     "sport": "NHL",
@@ -237,6 +237,6 @@
     "decision": "PASS",
     "tier": "PASS \u2014 NON_TARGET_TOTAL",
     "reason": "Expected Anton Forsberg backup (recent SV% unavailable); Confirmed Kevin Lankinen backup (recent SV% unavailable); goalie adjustment +0.14 goals; rest: 1d+; LAK injury coverage unavailable; VAN injury coverage unavailable; Passed: Under totals are non-target",
-    "updated_at": "2026-12-28T22:53:11.046533+00:00"
+    "updated_at": "2026-12-28T22:55:02.206001+00:00"
   }
 ]

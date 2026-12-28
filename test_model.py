@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from contextlib import ExitStack
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
@@ -12,6 +13,200 @@ from urllib.parse import parse_qs, urlparse
 import model
 import nhl_automation
 import nhl_inputs
+
+
+def setUpModule():
+    network = ExitStack()
+    for target in ("urllib.request.urlopen", "model.urlopen", "nhl_inputs.urlopen", "nhl_automation.urlopen"):
+        network.enter_context(patch(target, side_effect=AssertionError("Unit tests must not use the network")))
+    unittest.addModuleCleanup(network.close)
+
+
+class LiveFeedTests(unittest.TestCase):
+    def roster(self, status=None):
+        players = {i: {"id": i, "positionCode": "D" if i > 6 else "C"} for i in range(1, 11)}
+        if status is not None:
+            for player in players.values():
+                player["injuryStatus"] = "HEALTHY"
+            players[1]["injuryStatus"] = status
+            players[7]["injuryStatus"] = "IR"
+        stats = [{"playerId": i, "positionCode": p["positionCode"], "avgTimeOnIcePerGame": 1200 - i}
+                 for i, p in players.items()]
+        return players, stats
+
+    def test_explicit_absences_and_unknown_coverage(self):
+        absent = nhl_automation.skater_absences(self.roster("OUT"))
+        self.assertEqual(absent["injury_status"], "READY")
+        self.assertEqual(absent["missing_top6_forwards"], 1)
+        self.assertEqual(absent["missing_top4_defensemen"], 1)
+        self.assertAlmostEqual(absent["injury_attack_adjustment"], -.15)
+        self.assertAlmostEqual(absent["injury_defense_adjustment"], .10)
+        self.assertAlmostEqual(nhl_automation.skater_absences(self.roster("DTD"))["injury_attack_adjustment"], -.075)
+        self.assertEqual(nhl_automation.skater_absences(self.roster())["injury_status"], "UNAVAILABLE")
+        players, stats = self.roster()
+        del players[1]
+        missing = nhl_automation.skater_absences((players, stats))
+        self.assertIsNone(missing["missing_top6_forwards"])
+        partial = nhl_automation.skater_absences(self.roster(), [{"playerId": 1, "injuryStatus": "OUT"}])
+        self.assertEqual(partial["injury_status"], "PARTIAL")
+        self.assertEqual(partial["missing_top6_forwards"], 1)
+
+    def test_structured_game_context_and_feed_failure(self):
+        game = {"id": 2026020001, "gameState": "PRE", "awayTeam": {"id": 1, "abbrev": "LAK"},
+                "homeTeam": {"id": 2, "abbrev": "NJD"}}
+        payload = dict(game, rosters={"awayTeam": {"goalies": [{"playerId": 12, "starter": True}]}},
+                       summary={"homeTeam": {"goalies": [{"playerId": 13, "starter": False}]}})
+        with patch.object(nhl_automation, "request_json", return_value=payload):
+            contexts = nhl_automation.live_game_context([game], {"LAK": self.roster("OUT")})
+        self.assertEqual(contexts[game["id"]][0], {"awayTeam": 12})
+        self.assertEqual(contexts[game["id"]][1]["away_missing_top6_forwards"], 1)
+        with patch.object(nhl_automation, "request_json", side_effect=URLError("offline")), patch(
+                "sys.stderr", new_callable=io.StringIO) as stderr:
+            self.assertEqual(nhl_automation.official_starters(game), {})
+            self.assertEqual(nhl_automation.live_rosters([game]), {"LAK": None, "NJD": None})
+            self.assertIn("unavailable", stderr.getvalue())
+        with patch.object(nhl_automation, "urlopen", return_value=io.BytesIO(b"[]")):
+            with self.assertRaisesRegex(ValueError, "JSON object"):
+                nhl_automation.request_json("https://example.invalid")
+
+    def test_last_ten_starts_exclude_relief_today_and_join_gsax(self):
+        rows = [{"gameId": 2026020000 + i, "gameDate": f"2026-12-{i + 1:02d}",
+                 "goalieId": 12, "gamesStarted": 1, "shotsAgainst": 30, "saves": 28}
+                for i in range(12)]
+        rows.append(dict(rows[0], gameId=2026020099, gameDate="2026-12-12", gamesStarted=0, saves=0))
+        data = {row["gameId"]: [(12, 3600., float(i))] for i, row in enumerate(rows[:12])}
+        with patch.object(nhl_automation, "request_json", side_effect=[
+                {"data": rows[:5], "total": len(rows)}, {"data": rows[5:], "total": len(rows)}]) as request:
+            profiles = nhl_automation.live_goalie_profiles(2026, "2026-12-12", data)
+        profile = profiles[12]
+        self.assertEqual(profile["starts"], 10)
+        self.assertAlmostEqual(profile["sv"], 28 / 30)
+        self.assertEqual(profile["gsax"], sum(range(1, 11)))
+        self.assertAlmostEqual(profile["gsax60"], sum(range(1, 11)) / 10)
+        self.assertIsNone(profile["rank"])
+        self.assertIn("start=5", request.call_args_list[1].args[0])
+        del data[2026020001]
+        with patch.object(nhl_automation, "request_json", return_value={"data": rows, "total": len(rows)}):
+            self.assertIsNone(nhl_automation.live_goalie_profiles(2026, "2026-12-12", data)[12]["gsax60"])
+
+    def test_shot_volume_rankings_not_expected_goals(self):
+        rows = [{"teamId": i, "shotsForPerGame": 40 - i / 2} for i in range(32)]
+        with patch.object(nhl_automation, "request_json", return_value={"data": rows, "total": 32}):
+            self.assertEqual(nhl_automation.live_shot_offenses(2026, "2026-12-12"), set(range(12)))
+        with patch.object(nhl_automation, "request_json", return_value={"data": [], "total": 32}), patch(
+                "sys.stderr", new_callable=io.StringIO):
+            self.assertEqual(nhl_automation.live_shot_offenses(2026, "2026-12-12"), set())
+
+    def test_live_recent_sv_overrides_season_and_partial_confirmation(self):
+        fields = {"away_goalie_status": "NHL_CONFIRMED", "home_goalie_status": "NHL_CONFIRMED",
+                  "away_goalie_save_pct": .94, "home_goalie_save_pct": .94,
+                  "away_goalie_last10_save_pct": .90, "home_goalie_last10_save_pct": .895}
+        self.assertEqual(model.goalie_total_adjustment(fields, {"away": True}), (.30, 0., ("away",)))
+        fields["away_goalie_status"] = "PROJECTED_STARTER"
+        fields["home_goalie_last10_gsax60"] = -.1
+        self.assertEqual(model.goalie_total_adjustment(fields, {"away": True}), (.50, 0., ("away",)))
+        fields["home_goalie_last10_save_pct"] = None
+        fields["home_goalie_last10_gsax60"] = None
+        fields["home_goalie_is_backup"] = True
+        self.assertEqual(model.goalie_total_adjustment(fields, {"away": True}), (.30, 0., ("away",)))
+
+    def test_absences_adjust_forecast_before_guardrails(self):
+        games, _ = UnderlyingMetricsTests().fixture()
+        day = date.fromisoformat(games[-1]["date"])
+        observed = datetime.combine(day, datetime.min.time(), timezone.utc)
+        fields = {"away_injury_attack_adjustment": -.30, "home_injury_defense_adjustment": .10}
+        base = model.forecast(games, day, day, {}, observed, ({}, {}, {}, {}, {}))[0]
+        changed = model.forecast(games, day, day, {}, observed,
+                                 ({}, {}, {}, {}, {}, {games[-1]["id"]: fields}))[0]
+        self.assertAlmostEqual(changed["away_reg_goals"] - base["away_reg_goals"], -.20)
+        self.assertEqual(changed["home_reg_goals"], base["home_reg_goals"])
+
+    def test_recent_goalie_boost_replaces_default_adjustment(self):
+        games, _ = UnderlyingMetricsTests().fixture()
+        day = date.fromisoformat(games[-1]["date"])
+        observed = datetime.combine(day, datetime.min.time(), timezone.utc)
+        game_id = games[-1]["id"]
+        base = model.forecast(games, day, day, {}, observed, ({}, {}, {}, {}, {}))[0]
+        choices = {(game_id, "homeTeam"): (99, "Backup", .2, "NHL_CONFIRMED", True,
+                                          .94, -2., 36000., 10, -.2, 20, .89)}
+        row = model.forecast(games, day, day, {}, observed,
+                             ({}, {}, choices, {}, {}, {game_id: {"away_top12_shot_offense": True}}))[0]
+        self.assertAlmostEqual(row["away_reg_goals"] - base["away_reg_goals"], .55)
+        self.assertAlmostEqual(row["goalie_total_adjustment"], .50)
+        self.assertAlmostEqual(row["home_confirmed_goalie_adjustment"], -.50)
+        self.assertEqual(row["home_goalie_last10_save_pct"], .89)
+        # The extra .05 above is the existing B2B softening against a backup.
+
+    def test_play_reason_covers_confirmed_backup_and_healthy_roster(self):
+        row = AntiSteamTests().row(
+            away_goalie_status="NHL_CONFIRMED", home_goalie_status="NHL_CONFIRMED",
+            away_selected_goalie="Starter", home_selected_goalie="Backup", home_goalie_is_backup=True,
+            away_goalie_last10_save_pct=.91, home_goalie_last10_save_pct=.89,
+            away_goalie_last10_games=10, home_goalie_last10_games=10,
+            away_back_to_back=False, home_back_to_back=False,
+            away_injury_status="READY", home_injury_status="READY")
+        model.add_market_checks(row)
+        reason = model.reason_text(row, "over")
+        self.assertIn("Confirmed Backup backup (0.890 SV%, last 10 starts)", reason)
+        self.assertIn("no key top-6/top-4 injuries", reason)
+        self.assertIn("Play: Two-sided 3.20/3.20 goals >= 2.65", reason)
+        self.assertIn("rest: 1d+", reason)
+        self.assertNotIn("[GOALIE_UNCONFIRMED]", reason)
+
+    def test_complete_league_start_ranks(self):
+        rows, data = [], {}
+        for player in range(32):
+            for index in range(10):
+                game_id = 2026020000 + player * 10 + index
+                rows.append({"gameId": game_id, "gameDate": f"2026-12-{index + 1:02d}",
+                             "goalieId": player, "gamesStarted": 1, "shotsAgainst": 30, "saves": 27})
+                data[game_id] = [(player, 3600., float(player))]
+        with patch.object(nhl_automation, "request_json", return_value={"data": rows, "total": len(rows)}):
+            profiles = nhl_automation.live_goalie_profiles(2026, "2026-12-12", data)
+        self.assertEqual(profiles[31]["rank"], 1)
+        self.assertEqual(profiles[22]["rank"], 10)
+        self.assertEqual(profiles[21]["rank"], 11)
+
+    def test_all_evaluated_games_export_and_locked_snapshots(self):
+        now = datetime(2026, 12, 18, 22, 1, tzinfo=timezone.utc)
+        row = AntiSteamTests().row(home_reg_goals=2.6499, away_back_to_back=False, home_back_to_back=True)
+        model.add_market_checks(row)
+        unpriced = AntiSteamTests().row(game_id=2, away="MTL", market="hypothetical",
+                                       over_american="", under_american="")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            model.publish_daily_picks(path / "README.md", [row, unpriced], now.date(), now, 2, path)
+            feed = json.loads((path / "daily_slate.json").read_text())
+            self.assertEqual(len(feed), 4)
+            self.assertEqual(set(feed[0]), {"sport", "start_et", "matchup", "market", "main_line", "projection",
+                                           "edge", "odds", "decision", "tier", "reason", "updated_at"})
+            priced = next(item for item in feed if item["matchup"] == "LAK @ NJD" and item["market"] == "Over")
+            self.assertEqual(priced["decision"], "PASS")
+            self.assertIn("2.6499 goals < 2.65", priced["reason"])
+            self.assertIn("Home B2B", priced["reason"])
+            self.assertIn("injury coverage unavailable", priced["reason"])
+            self.assertIsNone(feed[0]["main_line"])
+            self.assertIsNone(feed[0]["odds"])
+            page = (path / "README.md").read_text()
+            self.assertIn("Decision | Reason |", page)
+            model.publish_daily_picks(path / "README.md", [], now.date(), now + timedelta(hours=3), 0, path)
+            locked = json.loads((path / "daily_slate.json").read_text())
+            self.assertEqual(len(locked), 4)
+            self.assertTrue(all(item["updated_at"] == row["forecast_at_utc"] for item in locked))
+            self.assertEqual(locked[-1]["projection"], row["projected_total"])
+
+    def test_quote_gap_does_not_replace_last_priced_snapshot_for_locking(self):
+        now = datetime(2026, 12, 18, 22, 1, tzinfo=timezone.utc)
+        row = AntiSteamTests().row()
+        model.add_market_checks(row)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            model.publish_daily_picks(path / "README.md", [row], now.date(), now, 1, path)
+            unpriced = dict(row, market="hypothetical", over_american="", under_american="")
+            model.publish_daily_picks(path / "README.md", [unpriced], now.date(), now + timedelta(minutes=1), 1, path)
+            self.assertEqual(json.loads((path / "latest_picks.json").read_text()), [])
+            model.publish_daily_picks(path / "README.md", [], now.date(), now + timedelta(hours=3), 0, path)
+            self.assertEqual(json.loads((path / "daily_slate.json").read_text())[0]["odds"], -150)
 
 
 class BackToBackTests(unittest.TestCase):
@@ -219,6 +414,10 @@ class GuardrailTests(unittest.TestCase):
         self.assertEqual(self.decision(away_moneyline=-189, home_reg_goals=2.49), model.TEAM_FLOOR_PASS)
         self.assertEqual(self.decision(away_moneyline=-190, home_reg_goals=2.50), model.TEAM_FLOOR_PASS)
         self.assertEqual(self.decision(away_moneyline=None), model.TRAP_DATA_PASS)
+        self.assertEqual(self.decision(p_over=.4, away_reg_goals=1.92), model.TEAM_FLOOR_PASS)
+        self.assertEqual(self.decision(p_over=.4, away_moneyline=-190, home_reg_goals=2.49), model.FAVORITE_TRAP_PASS)
+        self.assertEqual(self.decision(away_moneyline=None, home_moneyline=-190, away_reg_goals=2.49),
+                         model.FAVORITE_TRAP_PASS)
 
     def test_goalie_total_adjustment(self):
         confirmed = dict(away_goalie_status="NHL_CONFIRMED", home_goalie_status="NHL_CONFIRMED")

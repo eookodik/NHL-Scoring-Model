@@ -44,7 +44,7 @@ The daily job retrieves FanDuel main totals and h2h moneylines from The Odds API
 
 ## FanDuel main-line board
 
-The published board separates Over and Under sides into two compact tables with the same seven columns. The win cell shows consensus followed by baseline, matchup and market percentages. Market Win % is each side's raw implied probability divided by the sum of the two implied probabilities. The 3-Way Win % is the equal-weight average of the simple baseline, primary matchup forecast, and Market Win %. Both FanDuel prices are required for a three-way score.
+The published board separates Over and Under sides into two compact tables with dedicated columns for away, home and total projections, each model probability, the decision and a concise reason. Market Win % is each side's raw implied probability divided by the sum of the two implied probabilities. The 3-Way Win % is the equal-weight average of the simple baseline, primary matchup forecast, and Market Win %. Both FanDuel prices are required for a three-way score.
 
 **Anti-Steam Guardrail:** any observed pregame main-total drop of at least 0.5 goals vetoes Over 5.5 as `PASS — Anti-Steam Drop`, regardless of price (including -145 or shorter). Timestamped archives and existing historical quotes supply the observed open/afternoon reference; hypothetical, future, and post-puck-drop snapshots are excluded. Once triggered, the veto remains for that game even after a rebound. The forecast, paper log, published board, parlay, and JSON feed use the vetoed decision. Exports distinguish a first observation from actual line history; no claim is made to an unseen sportsbook opening line.
 

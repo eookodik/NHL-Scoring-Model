@@ -278,7 +278,7 @@ class LiveFeedTests(unittest.TestCase):
             self.assertIsNone(feed[0]["main_line"])
             self.assertIsNone(feed[0]["odds"])
             page = (path / "README.md").read_text()
-            self.assertIn("Decision | Reason |", page)
+            self.assertIn("Base % | Match % | Mkt % | Win % | Decision | Reason |", page)
             model.publish_daily_picks(path / "README.md", [], now.date(), now + timedelta(hours=3), 0, path)
             locked = json.loads((path / "daily_slate.json").read_text())
             self.assertEqual(len(locked), 4)
@@ -611,7 +611,9 @@ class GuardrailTests(unittest.TestCase):
             self.assertIn("Goalie adjustments", report)
             self.assertIn("## Table 1: Over Totals", report)
             self.assertIn("## Table 2: Under Totals", report)
-            self.assertEqual(report.count("| Start ET | Matchup | Proj (A-H) | Pick / Odds | Win % (Base / Match / Mkt) | Decision | Reason |"), 2)
+            self.assertEqual(report.count(
+                "| Start ET | Matchup | Away | Home | Total | Pick / Odds | Base % | Match % | Mkt % | Win % | Decision | Reason |"
+            ), 2)
             self.assertEqual(json.loads((path / "latest_picks.json").read_text()), [])
 
     def test_moneylines_match_by_team_and_reject_post_start_quotes(self):
@@ -811,10 +813,16 @@ class UnderlyingMetricsTests(unittest.TestCase):
             model.publish_daily_picks(path / "README.md", [row], date(2026, 12, 18),
                                       datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc), 1, path)
             page = (path / "README.md").read_text()
-            self.assertIn("| Start ET | Matchup | Proj (A-H) | Pick / Odds | Win % (Base / Match / Mkt) | Decision | Reason |", page)
-            self.assertIn("58.7% (60.0 / 60.0 / 56.2)", page)
+            self.assertIn(
+                "| Start ET | Matchup | Away | Home | Total | Pick / Odds | Base % | Match % | Mkt % | Win % | Decision | Reason |",
+                page)
+            self.assertIn("| 3.10 | 3.05 | 7.00 |", page)
+            self.assertIn("| 60.0% | 60.0% | 56.2% | 58.7% |", page)
+            table_rows = [line for line in page.splitlines() if line.startswith("| ") and "Start ET" not in line]
+            self.assertTrue(table_rows)
+            self.assertTrue(all(len(line.split("|")) == 14 for line in table_rows))
+            self.assertTrue(all("\n" not in line for line in table_rows))
             self.assertIn("Rest: Unknown", page)
-            self.assertIn("3.10 - 3.05 (7.00)", page)
             self.assertEqual(json.loads((path / "latest_picks.json").read_text())[0]["decision"],
                              "PLAY")
 

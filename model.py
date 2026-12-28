@@ -1140,7 +1140,7 @@ def percent_value(value):
 def compact_reason_text(game, side):
     statuses = [goalie_status(game.get(f"{team}_goalie_status")) or "UNAVAILABLE"
                 for team in ("away", "home")]
-    goalie = "Goalies: " + (" / ".join(status.title() for status in statuses)
+    goalie = "Goalies: " + ("/".join(status.title() for status in statuses)
                            if statuses[0] != statuses[1] else statuses[0].title())
     rest_labels = []
     unknown_rest = []
@@ -1171,14 +1171,14 @@ def compact_reason_text(game, side):
             failed.append("total projection unavailable")
         elif total < TRAP_TOTAL_GOALS:
             failed.append(f"total {below_floor(total, TRAP_TOTAL_GOALS)} < {TRAP_TOTAL_GOALS:.2f}")
-        driver = f"Passed: Heavy-favorite trap ({' and '.join(failed)})"
+        driver = f"Passed: Heavy-favorite trap ({'; '.join(failed)})."
     elif tier == TEAM_FLOOR_PASS and valid_goals:
-        driver = f"Passed: O5.5 team proj {min(away, home):.2f} < {OVER_55_FLOOR:.2f} floor."
+        driver = f"Passed: O5.5 team {min(away, home):.2f} < {OVER_55_FLOOR:.2f} floor."
     elif tier == NON_TARGET_PASS and side == "under":
         driver = "Passed: Under totals are non-target."
     elif tier == NON_TARGET_PASS and float(game["line"]) == 6.5 and valid_goals:
         if min(away, home) < OVER_65_FLOOR:
-            driver = f"Passed: O6.5 team proj {min(away, home):.2f} < {OVER_65_FLOOR:.2f} floor."
+            driver = f"Passed: O6.5 team {min(away, home):.2f} < {OVER_65_FLOOR:.2f} floor."
         elif min(away, home) < OVER_65_TEAM_GOALS and away + home < OVER_65_COMBINED_GOALS:
             driver = f"Passed: O6.5 proj {away + home:.2f} below 6.55 shootout floor."
         else:
@@ -1191,8 +1191,7 @@ def compact_reason_text(game, side):
         driver = "Passed: Strong confirmed goalies."
     elif tier in {"PLAY", "TOP PLAY"} and valid_goals:
         win_probability = game.get(f"{side}_three_way_win_probability")
-        driver = (f"Play: {game['projected_total']:.2f} proj ({game['away']} {away:.2f} - "
-                  f"{game['home']} {home:.2f}), {win_probability:.1%} win prob.")
+        driver = f"Play: {game['projected_total']:.2f} proj, {win_probability:.1%} win prob."
     elif side == "under":
         driver = "Passed: Under totals are non-target."
     else:
@@ -1235,18 +1234,29 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
             tier = game[f"{side}_tier"]
             signals = [game.get(f"baseline_p_{side}"), game.get(f"p_{side}"),
                        game.get(f"{side}_market_win_probability")]
-            win = (f"{three_way:.1%}" if three_way is not None else "—")
-            win += " (" + " / ".join(f"{value * 100:.1f}" if isinstance(value, (int, float))
-                                       and math.isfinite(value) else "—" for value in signals) + ")"
+            formatted_signals = [
+                f"{value:.1%}" if isinstance(value, (int, float)) and math.isfinite(value) else "—"
+                for value in signals
+            ]
+            win = (f"{three_way:.1%}" if isinstance(three_way, (int, float))
+                   and math.isfinite(three_way) else "—")
+            away_text = (f"{away_goals:.2f}" if isinstance(away_goals, (int, float))
+                         and math.isfinite(away_goals) else "—")
+            home_text = (f"{home_goals:.2f}" if isinstance(home_goals, (int, float))
+                         and math.isfinite(home_goals) else "—")
+            total = game.get("projected_total")
+            total_text = f"{total:.2f}" if isinstance(total, (int, float)) and math.isfinite(total) else "—"
             row = {
                 "start": start,
                 "matchup": matchup,
-                "projection": (f"{away_goals:.2f} - {home_goals:.2f} "
-                               f"({game['projected_total']:.2f})"
-                               if isinstance(away_goals, (int, float)) and isinstance(home_goals, (int, float))
-                               else "—"),
+                "away": away_text,
+                "home": home_text,
+                "total": total_text,
                 "pick": pick_text,
                 "win": win,
+                "base": formatted_signals[0],
+                "match": formatted_signals[1],
+                "market": formatted_signals[2],
                 "decision": "TOP PLAY" if tier == "TOP PLAY" else "PLAY" if tier == "PLAY" else "PASS",
                 "reason": compact_reason_text(game, side).replace("|", "&#124;").replace("\n", " "),
             }
@@ -1265,15 +1275,16 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
 
     if main_lines:
         table_header = [
-            "| Start ET | Matchup | Proj (A-H) | Pick / Odds | Win % (Base / Match / Mkt) | Decision | Reason |",
-            "|---|---|---|---|---:|---|---|",
+            "| Start ET | Matchup | Away | Home | Total | Pick / Odds | Base % | Match % | Mkt % | Win % | Decision | Reason |",
+            "|---|---|---:|---:|---:|---|---:|---:|---:|---:|---|---|",
         ]
         for side, title in (("over", "Table 1: Over Totals (Over 5.5 / Over 6.5)"),
                             ("under", "Table 2: Under Totals (Under 5.5 / Under 6.5)")):
             page.extend(["", f"## {title}", "", *table_header])
             for game in main_lines:
                 row = compact_rows[game["game_id"], side]
-                cells = (row["start"], row["matchup"], row["projection"], row["pick"], row["win"],
+                cells = (row["start"], row["matchup"], row["away"], row["home"], row["total"],
+                         row["pick"], row["base"], row["match"], row["market"], row["win"],
                          row["decision"], row["reason"])
                 page.append("| " + " | ".join(cells) + " |")
 

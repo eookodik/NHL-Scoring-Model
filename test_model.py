@@ -386,7 +386,8 @@ class AntiSteamTests(unittest.TestCase):
             path = Path(folder)
             model.publish_daily_picks(path / "README.md", [row], date(2026, 12, 18),
                                       datetime(2026, 12, 18, 22, 1, tzinfo=timezone.utc), 1, path)
-            self.assertIn(model.ANTI_STEAM_PASS, (path / "README.md").read_text())
+            self.assertIn("Passed: Main total dropped at least 0.5 goals",
+                          (path / "README.md").read_text())
             self.assertEqual(json.loads((path / "latest_picks.json").read_text()), [])
             nhl_automation.update_paper(path / "paper.csv", [row], {})
             with (path / "paper.csv").open() as stream:
@@ -396,6 +397,10 @@ class AntiSteamTests(unittest.TestCase):
 class GuardrailTests(unittest.TestCase):
     def decision(self, **changes):
         row = AntiSteamTests().row(**changes)
+        if ("projected_total" not in changes
+                and isinstance(row["away_reg_goals"], (int, float))
+                and isinstance(row["home_reg_goals"], (int, float))):
+            row["projected_total"] = row["away_reg_goals"] + row["home_reg_goals"]
         model.add_market_checks(row)
         return row["over_tier"]
 
@@ -412,7 +417,16 @@ class GuardrailTests(unittest.TestCase):
         self.assertEqual(self.decision(away_moneyline=-190, home_reg_goals=2.49), model.FAVORITE_TRAP_PASS)
         self.assertEqual(self.decision(home_moneyline=-250, away_reg_goals=2.49), model.FAVORITE_TRAP_PASS)
         self.assertEqual(self.decision(away_moneyline=-189, home_reg_goals=2.49), model.TEAM_FLOOR_PASS)
-        self.assertEqual(self.decision(away_moneyline=-190, home_reg_goals=2.50), model.TEAM_FLOOR_PASS)
+        self.assertEqual(self.decision(away_moneyline=-190, away_reg_goals=4.00, home_reg_goals=2.05,
+                                       projected_total=6.05), "TOP PLAY")
+        self.assertEqual(self.decision(away_moneyline=-190, away_reg_goals=4.00, home_reg_goals=2.0499,
+                                       projected_total=6.05),
+                         model.FAVORITE_TRAP_PASS)
+        self.assertEqual(self.decision(away_moneyline=-190, away_reg_goals=4.00, home_reg_goals=2.05,
+                                       projected_total=6.0499),
+                         model.FAVORITE_TRAP_PASS)
+        self.assertEqual(self.decision(away_moneyline=-189, away_reg_goals=4.00, home_reg_goals=2.05),
+                         model.TEAM_FLOOR_PASS)
         self.assertEqual(self.decision(away_moneyline=None), model.TRAP_DATA_PASS)
         self.assertEqual(self.decision(p_over=.4, away_reg_goals=1.92), model.TEAM_FLOOR_PASS)
         self.assertEqual(self.decision(p_over=.4, away_moneyline=-190, home_reg_goals=2.49), model.FAVORITE_TRAP_PASS)
@@ -492,16 +506,19 @@ class GuardrailTests(unittest.TestCase):
         self.assertGreater(model.confirmed_goalie_adjustment(goalie), 0.)
 
     def test_vetoed_picks_do_not_enter_published_feed(self):
-        row = AntiSteamTests().row(away_moneyline=-190, home_reg_goals=2.4)
+        row = AntiSteamTests().row(away_moneyline=-190, home_reg_goals=2.4, projected_total=5.9)
         model.add_market_checks(row)
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder)
             model.publish_daily_picks(path / "README.md", [row], date(2026, 12, 18),
                                       datetime(2026, 12, 18, 22, 1, tzinfo=timezone.utc), 1, path)
             report = (path / "README.md").read_text()
-            self.assertIn("[BLOCKED: Heavy Favorite -190 Trap]", report)
-            self.assertIn("2.65 goals per team", report)
+            self.assertIn("Passed: Heavy-favorite trap", report)
+            self.assertIn("2.05", report)
             self.assertIn("Confirmed goalie adjustments", report)
+            self.assertIn("## Table 1: Over Totals", report)
+            self.assertIn("## Table 2: Under Totals", report)
+            self.assertEqual(report.count("| Start ET | Matchup | Proj (A-H) | Pick / Odds | Win % | Decision | Reason |"), 2)
             self.assertEqual(json.loads((path / "latest_picks.json").read_text()), [])
 
     def test_moneylines_match_by_team_and_reject_post_start_quotes(self):
@@ -697,10 +714,9 @@ class UnderlyingMetricsTests(unittest.TestCase):
             model.publish_daily_picks(path / "README.md", [row], date(2026, 12, 18),
                                       datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc), 1, path)
             page = (path / "README.md").read_text()
-            self.assertIn("Away Proj Goals | Home Proj Goals", page)
-            self.assertIn("Rest / Caution", page)
-            self.assertIn("LAK: unknown, NJD: unknown", page)
-            self.assertIn("| 3.10 | 3.05 |", page)
+            self.assertIn("| Start ET | Matchup | Proj (A-H) | Pick / Odds | Win % | Decision | Reason |", page)
+            self.assertIn("Rest: Unknown", page)
+            self.assertIn("3.10 - 3.05 (7.00)", page)
             self.assertEqual(json.loads((path / "latest_picks.json").read_text())[0]["decision"],
                              "PLAY")
 

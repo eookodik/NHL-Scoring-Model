@@ -38,7 +38,8 @@ OVER_65_FLOOR = 2.95
 TEAM_FLOOR_PASS = "PASS — BLOCKED_ONE_SIDED_TOTAL"
 FAVORITE_TRAP_PASS = "PASS — BLOCKED_HEAVY_FAV_TRAP"
 TRAP_MONEYLINE = -190
-TRAP_UNDERDOG_GOALS = 2.50
+TRAP_UNDERDOG_GOALS = 2.05
+TRAP_TOTAL_GOALS = 6.05
 REASON_TAGS = {
     TEAM_FLOOR_PASS: "[BLOCKED: One-Sided Total <2.65]",
     FAVORITE_TRAP_PASS: "[BLOCKED: Heavy Favorite -190 Trap]",
@@ -536,6 +537,11 @@ def implied_probability(price):
     return abs(price) / (abs(price) + 100) if price < 0 else 100 / (100 + price)
 
 
+def below_floor(value, floor):
+    rounded = f"{value:.2f}"
+    return rounded if float(rounded) < floor else str(value)
+
+
 def win_tier(signals, probability, minimum=PLAY_MIN_WIN):
     if (not all(math.isfinite(value) for value in (*signals, probability))
             or min(signals) <= 0.50 or probability < minimum):
@@ -661,13 +667,17 @@ def add_market_checks(row):
             valid = all(isinstance(value, (int, float)) and math.isfinite(value) for value in goals)
             priced = all(implied_probability(row.get(f"{side}_moneyline")) is not None
                          for side in ("away", "home"))
-            if valid and any(
-                    implied_probability(row.get(f"{favorite}_moneyline")) is not None
-                    and int(row[f"{favorite}_moneyline"]) <= TRAP_MONEYLINE
-                    and row[f"{opponent}_reg_goals"] < TRAP_UNDERDOG_GOALS
-                    for favorite, opponent in (("away", "home"), ("home", "away"))):
+            total = row.get("projected_total")
+            valid_total = isinstance(total, (int, float)) and math.isfinite(total)
+            favorite_trap = next(((favorite, opponent)
+                                  for favorite, opponent in (("away", "home"), ("home", "away"))
+                                  if implied_probability(row.get(f"{favorite}_moneyline")) is not None
+                                  and int(row[f"{favorite}_moneyline"]) <= TRAP_MONEYLINE), None)
+            if (valid and favorite_trap and
+                    (row[f"{favorite_trap[1]}_reg_goals"] < TRAP_UNDERDOG_GOALS
+                     or not valid_total or total < TRAP_TOTAL_GOALS)):
                 row["over_tier"] = FAVORITE_TRAP_PASS
-            elif not valid or min(goals) < OVER_55_FLOOR:
+            elif not valid or (favorite_trap is None and min(goals) < OVER_55_FLOOR):
                 row["over_tier"] = TEAM_FLOOR_PASS
             elif not priced:
                 row["over_tier"] = TRAP_DATA_PASS
@@ -975,10 +985,6 @@ def decision_text(game, side, tier):
 
 
 def reason_text(game, side):
-    def below_floor(value, floor):
-        rounded = f"{value:.2f}"
-        return rounded if float(rounded) < floor else str(value)
-
     def signal_driver(threshold):
         probability = game.get(f"{side}_three_way_win_probability")
         if probability is None:
@@ -1019,10 +1025,19 @@ def reason_text(game, side):
         favorite, underdog = next((favorite, underdog)
                                  for favorite, underdog in (("away", "home"), ("home", "away"))
                                  if implied_probability(game.get(f"{favorite}_moneyline")) is not None
-                                 and int(game[f"{favorite}_moneyline"]) <= TRAP_MONEYLINE
-                                 and game[f"{underdog}_reg_goals"] < TRAP_UNDERDOG_GOALS)
+                                 and int(game[f"{favorite}_moneyline"]) <= TRAP_MONEYLINE)
+        failed = []
+        underdog_goals = game[f"{underdog}_reg_goals"]
+        if underdog_goals < TRAP_UNDERDOG_GOALS:
+            failed.append(f"{game[underdog]} {below_floor(underdog_goals, TRAP_UNDERDOG_GOALS)} "
+                          f"< {TRAP_UNDERDOG_GOALS:.2f}")
+        total = game.get("projected_total")
+        if not isinstance(total, (int, float)) or not math.isfinite(total):
+            failed.append("total projection unavailable")
+        elif total < TRAP_TOTAL_GOALS:
+            failed.append(f"total {below_floor(total, TRAP_TOTAL_GOALS)} < {TRAP_TOTAL_GOALS:.2f}")
         driver = (f"Passed: Heavy-favorite trap ({game[favorite]} {int(game[f'{favorite}_moneyline']):+d} ML; "
-                  f"{game[underdog]} {below_floor(game[f'{underdog}_reg_goals'], 2.50)} goals < 2.50)")
+                  f"{' and '.join(failed)})")
     elif tier == TEAM_FLOOR_PASS:
         driver = (f"Passed: One-sided projection ({below_floor(min(away, home), 2.65)} goals < 2.65 floor)"
                   if valid_goals else "Passed: Team projection unavailable")
@@ -1050,9 +1065,22 @@ def reason_text(game, side):
         else:
             driver = signal_driver(OVER_65_MIN_WIN)
     elif tier in {"PLAY", "TOP PLAY"}:
-        floor = 2.95 if float(game["line"]) == 6.5 else 2.65
-        driver = (f"Play: Two-sided {away:.2f}/{home:.2f} goals >= {floor:.2f}; "
-                  f"{game[f'{side}_three_way_win_probability']:.2%} consensus, all signals > 50%")
+        if float(game["line"]) == 5.5:
+            favorite_trap = next(((favorite, underdog)
+                                  for favorite, underdog in (("away", "home"), ("home", "away"))
+                                  if implied_probability(game.get(f"{favorite}_moneyline")) is not None
+                                  and int(game[f"{favorite}_moneyline"]) <= TRAP_MONEYLINE), None)
+            if favorite_trap:
+                underdog = favorite_trap[1]
+                floor_text = (f"Heavy-favorite floor ({game[underdog]} "
+                              f"{game[f'{underdog}_reg_goals']:.2f} >= {TRAP_UNDERDOG_GOALS:.2f}; "
+                              f"total {game['projected_total']:.2f} >= {TRAP_TOTAL_GOALS:.2f})")
+            else:
+                floor_text = f"Two-sided {away:.2f}/{home:.2f} goals >= {OVER_55_FLOOR:.2f}"
+        else:
+            floor_text = f"Two-sided {away:.2f}/{home:.2f} goals >= {OVER_65_FLOOR:.2f}"
+        driver = (f"Play: {floor_text}; {game[f'{side}_three_way_win_probability']:.2%} "
+                  "consensus, all signals > 50%")
         if all(game.get(f"{team}_goalie_status") == "NHL_CONFIRMED"
                and isinstance(game.get(f"{team}_goalie_save_pct"), (int, float))
                and .912 <= game[f"{team}_goalie_save_pct"] <= 1 for team in ("away", "home")):
@@ -1088,6 +1116,73 @@ def daily_slate_records(rows, as_of):
     return records
 
 
+def compact_reason_text(game, side):
+    goalie_status = [game.get(f"{team}_goalie_status") == "NHL_CONFIRMED"
+                     for team in ("away", "home")]
+    if all(goalie_status):
+        goalie = "Goalies: Confirmed"
+    elif any(goalie_status):
+        goalie = "Goalies: Partially confirmed"
+    else:
+        goalie = "Goalies: Unconfirmed"
+    rest_labels = []
+    unknown_rest = []
+    for team_side in ("away", "home"):
+        value = game.get(f"{team_side}_back_to_back")
+        if value is True or value == "True":
+            rest_labels.append(f"{game[team_side]} B2B")
+        elif value not in (False, "False"):
+            unknown_rest.append(f"{game[team_side]} rest unknown")
+    rest = ", ".join([*rest_labels, *unknown_rest]) if rest_labels else (
+        "Unknown" if unknown_rest else "1d+")
+    tier = game.get(f"{side}_tier") or "PASS"
+    away, home = game.get("away_reg_goals"), game.get("home_reg_goals")
+    valid_goals = all(isinstance(value, (int, float)) and math.isfinite(value)
+                      for value in (away, home))
+    if tier == FAVORITE_TRAP_PASS and valid_goals:
+        favorite, underdog = next((favorite, underdog)
+                                  for favorite, underdog in (("away", "home"), ("home", "away"))
+                                  if implied_probability(game.get(f"{favorite}_moneyline")) is not None
+                                  and int(game[f"{favorite}_moneyline"]) <= TRAP_MONEYLINE)
+        failed = []
+        underdog_goals = game[f"{underdog}_reg_goals"]
+        if underdog_goals < TRAP_UNDERDOG_GOALS:
+            failed.append(f"{game[underdog]} {below_floor(underdog_goals, TRAP_UNDERDOG_GOALS)} "
+                          f"< {TRAP_UNDERDOG_GOALS:.2f}")
+        total = game.get("projected_total")
+        if not isinstance(total, (int, float)) or not math.isfinite(total):
+            failed.append("total projection unavailable")
+        elif total < TRAP_TOTAL_GOALS:
+            failed.append(f"total {below_floor(total, TRAP_TOTAL_GOALS)} < {TRAP_TOTAL_GOALS:.2f}")
+        driver = f"Passed: Heavy-favorite trap ({' and '.join(failed)})"
+    elif tier == TEAM_FLOOR_PASS and valid_goals:
+        driver = f"Passed: O5.5 team proj {min(away, home):.2f} < {OVER_55_FLOOR:.2f} floor."
+    elif tier == NON_TARGET_PASS and side == "under":
+        driver = "Passed: Under totals are non-target."
+    elif tier == NON_TARGET_PASS and float(game["line"]) == 6.5 and valid_goals:
+        if min(away, home) < OVER_65_FLOOR:
+            driver = f"Passed: O6.5 team proj {min(away, home):.2f} < {OVER_65_FLOOR:.2f} floor."
+        elif min(away, home) < OVER_65_TEAM_GOALS and away + home < OVER_65_COMBINED_GOALS:
+            driver = f"Passed: O6.5 proj {away + home:.2f} below 6.55 shootout floor."
+        else:
+            driver = "Passed: O6.5 price or win probability below target."
+    elif tier == TRAP_DATA_PASS:
+        driver = "Passed: Favorite-trap moneylines unavailable."
+    elif tier == ANTI_STEAM_PASS:
+        driver = "Passed: Main total dropped at least 0.5 goals."
+    elif tier == GOALIE_PASS:
+        driver = "Passed: Strong confirmed goalies."
+    elif tier in {"PLAY", "TOP PLAY"} and valid_goals:
+        win_probability = game.get(f"{side}_three_way_win_probability")
+        driver = (f"Play: {game['projected_total']:.2f} proj ({game['away']} {away:.2f} - "
+                  f"{game['home']} {home:.2f}), {win_probability:.1%} win prob.")
+    elif side == "under":
+        driver = "Passed: Under totals are non-target."
+    else:
+        driver = "Passed: Win probability below target."
+    return f"{goalie} | Rest: {rest} | {driver}"
+
+
 def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("archive")):
     """Publish the full board and export only eligible pregame legs."""
     evaluated = daily_board(path, rows, today, as_of, archive)
@@ -1096,24 +1191,16 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
     timestamp = as_of.astimezone(EASTERN).strftime("%Y-%m-%d %I:%M %p %Z")
     page = [f"# NHL {PRIMARY_VERSION.upper()} picks — {today.isoformat()}", "", f"Last updated **{timestamp}**", "",
             "Source: FanDuel main totals via The Odds API. Pregame snapshot.", "",
-            "Over floors: **2.65 goals per team at 5.5**, **2.95 per team at 6.5** (unrounded). "
+            "Over floors: **2.65 goals per team at 5.5** outside heavy-favorite games; heavy favorites (-190 or steeper) "
+            "require the underdog at **2.05** and total at **6.05**. Over 6.5 requires **2.95 per team**. "
             "See confirmed goalie adjustments below; missing trap inputs block Over 5.5.", "",
             f"Standard FanDuel main lines available for **{len(main_lines) - locked_count} of {upcoming_count}** upcoming games. "
             f"Locked games: **{locked_count}**.", "", "[Upcoming picks JSON](latest_picks.json) · "
             "[All evaluated games JSON](daily_slate.json)"]
 
-    def percent(value):
-        return "—" if value is None else f"{value:.2%}"
-
-    if main_lines:
-        page.extend([
-            "",
-            "| Start ET | Matchup | Rest / Caution | Away Proj Goals | Home Proj Goals | Projected goals | Side | FanDuel odds | Simple baseline % | Matchup model % | Market Win % | 3-Way Win % | Decision | Reason |",
-            "|---|---|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|---|",
-        ])
-
     candidates = []
     picks = []
+    compact_rows = {}
     for game in main_lines:
         matchup = f"{game['away']} @ {game['home']}"
         start = parse_time(game["start_et"]).astimezone(EASTERN).strftime("%I:%M %p").lstrip("0")
@@ -1121,19 +1208,27 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
         if locked:
             start += " (locked)"
         away_goals, home_goals = game.get("away_reg_goals"), game.get("home_reg_goals")
-        goal_cells = tuple("—" if value in (None, "") else f"{float(value):.2f}"
-                           for value in (away_goals, home_goals))
         for side in ("over", "under"):
-            pick = f"{side.title()} {game['line']:g}"
+            short_side = "O" if side == "over" else "U"
+            pick = f"{short_side}{game['line']:g}"
             price = game[f"{side}_american"]
             price_text = f"{int(price):+d}" if implied_probability(price) is not None else "—"
+            pick_text = f"{pick} ({price_text})"
             three_way = game.get(f"{side}_three_way_win_probability")
             tier = game[f"{side}_tier"]
-            cells = (start, matchup, rest_caution(game), *goal_cells, f"{game['projected_total']:.2f}", pick, price_text,
-                     percent(game[f"baseline_p_{side}"]), percent(game[f"p_{side}"]),
-                     percent(game.get(f"{side}_market_win_probability")), percent(three_way),
-                     decision_text(game, side, tier), reason_text(game, side).replace("|", "/").replace("\n", " "))
-            page.append("| " + " | ".join(cells) + " |")
+            row = {
+                "start": start,
+                "matchup": matchup,
+                "projection": (f"{away_goals:.2f} - {home_goals:.2f} "
+                               f"({game['projected_total']:.2f})"
+                               if isinstance(away_goals, (int, float)) and isinstance(home_goals, (int, float))
+                               else "—"),
+                "pick": pick_text,
+                "win": f"{three_way:.1%}" if three_way is not None else "—",
+                "decision": "TOP PLAY" if tier == "TOP PLAY" else "PLAY" if tier == "PLAY" else "PASS",
+                "reason": compact_reason_text(game, side).replace("|", "&#124;").replace("\n", " "),
+            }
+            compact_rows[game["game_id"], side] = row
             eligible = (not locked and side == "over" and three_way is not None and price_text != "—"
                         and ((float(game["line"]) == 5.5 and tier in {"TOP PLAY", "PLAY"})
                              or (float(game["line"]) == 6.5 and tier == "PLAY"
@@ -1142,9 +1237,23 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
                 candidates.append((three_way, game["game_id"], matchup, pick, tier, int(price)))
                 picks.append({
                     "sport": "NHL", "matchup": matchup, "start_time_et": game["start_et"],
-                    "side": pick, "fanduel_odds": int(price),
+                    "side": f"{side.title()} {game['line']:g}", "fanduel_odds": int(price),
                     "three_way_win_pct": round(100 * three_way, 6), "decision": tier,
                 })
+
+    if main_lines:
+        table_header = [
+            "| Start ET | Matchup | Proj (A-H) | Pick / Odds | Win % | Decision | Reason |",
+            "|---|---|---|---|---:|---|---|",
+        ]
+        for side, title in (("over", "Table 1: Over Totals (Over 5.5 / Over 6.5)"),
+                            ("under", "Table 2: Under Totals (Under 5.5 / Under 6.5)")):
+            page.extend(["", f"## {title}", "", *table_header])
+            for game in main_lines:
+                row = compact_rows[game["game_id"], side]
+                cells = (row["start"], row["matchup"], row["projection"], row["pick"], row["win"],
+                         row["decision"], row["reason"])
+                page.append("| " + " | ".join(cells) + " |")
 
     picks.sort(key=lambda item: -item["three_way_win_pct"])
     write_json(path.with_name("latest_picks.json"), picks)

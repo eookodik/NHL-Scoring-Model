@@ -1,6 +1,6 @@
 # NHL V3.0 picks — 2026-12-29
 
-Last updated **2026-12-29 01:24 PM EST**
+Last updated **2026-12-29 01:26 PM EST**
 
 ## PLAY vs. PASS Performance Scorecard
 

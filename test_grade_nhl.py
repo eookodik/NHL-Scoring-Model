@@ -70,6 +70,17 @@ Last updated **2026-12-16 05:10 PM EST**
         self.assertEqual(boards[0].decisions, ("PLAY", "PASS"))
         self.assertEqual(boards[0].version, "v2.5")
 
+    def test_v3_report_ignores_upcoming_and_reads_decision_column(self):
+        text = """# NHL V3.0 picks — 2026-12-16
+Last updated **2026-12-16 05:10 PM EST**
+| Dec 16 7:00 PM | LAK @ NJD | 3.00 | 3.20 | 6.35 | O5.5 (-110) | 55% | 55% | 55% | 55% | TOP PRIORITY | Reason |
+| Dec 16 7:00 PM | LAK @ NJD | 3.00 | 3.20 | 6.35 | U5.5 (+100) | 45% | 45% | 45% | 45% | PASS | Reason |
+| Dec 17 7:00 PM | BOS @ NJD | 3.00 | 3.20 | 6.35 | O5.5 (-110) | 55% | 55% | 55% | 55% | STRONG LEAN | Reason |
+"""
+        boards = list(g.report_boards(text, "history"))
+        self.assertEqual(len(boards), 1)
+        self.assertEqual(boards[0].decisions, ("TOP PRIORITY", "PASS"))
+
     def test_espn_finals_and_pending_games(self):
         def competitor(where, abbreviation, score):
             return {"homeAway": where, "team": {"abbreviation": abbreviation}, "score": str(score)}

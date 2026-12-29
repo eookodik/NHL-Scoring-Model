@@ -98,8 +98,8 @@ jobs:
               daily = [r for r in rows if r.get("forecast_at_utc")]
               if daily:
                   games = {r["game_id"] for r in daily}
-                  priced = {r["game_id"] for r in daily if r["market"] == "fanduel_main"}
-                  print(f"FanDuel main-total coverage: **{len(priced)}/{len(games)} games**.")
+                  priced = {r["game_id"] for r in daily if r["market"] in {"fanduel_main", "draftkings_main"}}
+                  print(f"FanDuel/DraftKings main-total coverage: **{len(priced)}/{len(games)} games**.")
           PY
       - name: Include paper tracking in reports
         run: |
@@ -140,7 +140,7 @@ jobs:
             git add tracking/paper_tracking.csv
           fi
           if [[ -f results/README.md && -f results/latest_picks.json && -f results/board_state.json && -f results/daily_slate.json ]]; then
-            git add results/README.md results/latest_picks.json results/board_state.json results/daily_slate.json
+            git add results/README.md results/latest_picks.json results/board_state.json results/daily_slate.json results/history_log.csv
           fi
           if [[ -f tracking/paper_tracking.csv ]]; then
             python live_record.py

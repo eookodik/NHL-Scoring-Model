@@ -85,12 +85,12 @@ def fan_duel_payload():
         odds_health({}, "API key missing")
         return []
     params = urlencode({"apiKey": key, "regions": "us", "markets": "totals,h2h",
-                        "bookmakers": "fanduel", "oddsFormat": "american"})
+                        "bookmakers": "fanduel,draftkings", "oddsFormat": "american"})
     request = Request(f"{ODDS_URL}?{params}", headers={"User-Agent": "NHL-Scoring-Model/2.4"})
     try:
         with urlopen(request, timeout=20) as response:
             payload = json.load(response)
-            odds_health(response.headers, "FanDuel totals and moneylines")
+            odds_health(response.headers, "FanDuel/DraftKings totals and moneylines")
             return payload
     except HTTPError as error:
         odds_health(error.headers or {}, f"HTTP {error.code}")
@@ -101,6 +101,7 @@ def fan_duel_payload():
 
 def match_quotes(events, games, as_of):
     quotes = {}
+    priorities = {"fanduel": 0, "draftkings": 1}
     for event in events:
         start = parse_time(event["commence_time"])
         candidates = [g for g in games if team_matches(event["away_team"], g["awayTeam"])
@@ -110,10 +111,11 @@ def match_quotes(events, games, as_of):
             continue
         game = candidates[0]
         cutoff = min(start, parse_time(game["startTimeUTC"]))
-        if as_of >= cutoff or game["gameState"] not in {"FUT", "PRE"}:
+        if (as_of >= cutoff or game["gameState"] not in {"FUT", "PRE"}
+                or game.get("gameScheduleState") in {"PPD", "CNCL"}):
             continue
         for book in event["bookmakers"]:
-            if book["key"] != "fanduel":
+            if book["key"] not in priorities:
                 continue
             for market in book["markets"]:
                 if market["key"] != "totals":
@@ -134,14 +136,18 @@ def match_quotes(events, games, as_of):
                         or over_odds != int(over_odds) or under_odds != int(under_odds)):
                     continue
                 game_id = str(game["id"])
-                if game_id not in quotes or quote_time > parse_time(quotes[game_id][3]):
-                    quotes[game_id] = (line, "fanduel_main", int(over_odds), quote_time.isoformat(),
-                                       "The Odds API / FanDuel", int(under_odds))
+                old = quotes.get(game_id)
+                if (old is None or priorities[book["key"]] < priorities[old[1].removesuffix("_main")]
+                        or (old[1] == f"{book['key']}_main" and quote_time > parse_time(old[3]))):
+                    label = "FanDuel" if book["key"] == "fanduel" else "DraftKings"
+                    quotes[game_id] = (line, f"{book['key']}_main", int(over_odds), quote_time.isoformat(),
+                                       f"The Odds API / {label}", int(under_odds))
     return {game_id: [quote] for game_id, quote in quotes.items()}
 
 
 def match_moneylines(events, games, as_of):
     quotes = {}
+    priorities = {"fanduel": 0, "draftkings": 1}
     for event in events:
         start = parse_time(event["commence_time"])
         candidates = [g for g in games if team_matches(event["away_team"], g["awayTeam"])
@@ -151,10 +157,11 @@ def match_moneylines(events, games, as_of):
             continue
         game = candidates[0]
         cutoff = min(start, parse_time(game["startTimeUTC"]), as_of)
-        if as_of >= min(start, parse_time(game["startTimeUTC"])) or game["gameState"] not in {"FUT", "PRE"}:
+        if (as_of >= min(start, parse_time(game["startTimeUTC"])) or game["gameState"] not in {"FUT", "PRE"}
+                or game.get("gameScheduleState") in {"PPD", "CNCL"}):
             continue
         for book in event["bookmakers"]:
-            if book["key"] != "fanduel":
+            if book["key"] not in priorities:
                 continue
             for market in book["markets"]:
                 if market["key"] != "h2h":
@@ -177,9 +184,11 @@ def match_moneylines(events, games, as_of):
                 if len(prices) != 2:
                     continue
                 game_id = str(game["id"])
-                if game_id not in quotes or parse_time(timestamp) > parse_time(quotes[game_id]["quoted_at"]):
+                old = quotes.get(game_id)
+                if (old is None or priorities[book["key"]] < priorities[old["bookmaker"]]
+                        or (book["key"] == old["bookmaker"] and parse_time(timestamp) > parse_time(old["quoted_at"]))):
                     quotes[game_id] = {"away_moneyline": prices["awayTeam"], "home_moneyline": prices["homeTeam"],
-                                       "quoted_at": timestamp}
+                                       "quoted_at": timestamp, "bookmaker": book["key"]}
     return quotes
 
 
@@ -358,7 +367,7 @@ def live_rosters(slate):
 
 
 def skater_absences(roster, game_players=()):
-    """Rank regulars by season TOI; DTD contributes half the OUT/IR heuristic."""
+    """Apply scoring impact to injured top-six forwards and high-TOI defenders."""
     empty = {"injury_status": "UNAVAILABLE", "missing_top6_forwards": None,
              "missing_top4_defensemen": None, "injury_attack_adjustment": 0.,
              "injury_defense_adjustment": 0.}
@@ -382,19 +391,24 @@ def skater_absences(roster, game_players=()):
         if position not in {"C", "L", "R", "F", "D"} or not isinstance(toi, (int, float)) or not isfinite(toi):
             continue
         groups["D" if position == "D" else "F"].append((toi, player["playerId"]))
-    if len(groups["F"]) < 6 or len(groups["D"]) < 4:
-        return empty
     result = dict(empty, injury_status="PARTIAL")
-    for group, limit, count_key, adjustment_key, weight in (
-            ("F", 6, "missing_top6_forwards", "injury_attack_adjustment", -.15),
-            ("D", 4, "missing_top4_defensemen", "injury_defense_adjustment", .10)):
-        regulars = [player for _, player in sorted(groups[group], reverse=True)[:limit]]
-        missing = [statuses.get(player) for player in regulars if statuses.get(player) in {"IR", "OUT", "DTD"}]
-        result[count_key] = len(missing)
-        result[adjustment_key] = weight * sum(.5 if status == "DTD" else 1. for status in missing)
-    regulars = [player for group, limit in (("F", 6), ("D", 4))
-                for _, player in sorted(groups[group], reverse=True)[:limit]]
-    if all(player in statuses for player in regulars):
+    for group, limit, count_key in (("F", 6, "missing_top6_forwards"),
+                                    ("D", 4, "missing_top4_defensemen")):
+        regulars = sorted(groups[group], reverse=True)[:limit]
+        if group == "F" and len(regulars) < limit:
+            continue
+        missing = [(toi, statuses.get(player)) for toi, player in regulars
+                   if statuses.get(player) in {"IR", "OUT", "DTD"}]
+        if len(regulars) >= limit:
+            result[count_key] = len(missing)
+        if group == "D":
+            missing = [(toi, statuses.get(player)) for toi, player in groups[group]
+                       if toi >= 1140 and statuses.get(player) in {"IR", "OUT", "DTD"}]
+        result["injury_attack_adjustment"] -= sum(
+            .12 if status == "DTD" else .18 for _, status in missing)
+    regulars = [player for _, player in sorted(groups["F"], reverse=True)[:6]]
+    regulars += [player for toi, player in groups["D"] if toi >= 1140]
+    if len(groups["F"]) >= 6 and len(groups["D"]) >= 4 and all(player in statuses for player in regulars):
         result["injury_status"] = "READY"
     return result
 

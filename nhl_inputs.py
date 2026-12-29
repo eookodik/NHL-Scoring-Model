@@ -51,15 +51,26 @@ def load_team_data(game_ids):
             if game_id not in game_ids:
                 continue
             if row["situation"] == "all":
-                stats[game_id][row["home_or_away"]] = (
-                    float(row["xGoalsFor"]), float(row["xGoalsAgainst"]))
+                seconds = float(row["iceTime"]) if row.get("iceTime") else 3600.
+                if not isfinite(seconds) or seconds <= 0:
+                    raise ValueError(f"Invalid MoneyPuck ice time for {game_id}")
+                rates = tuple(
+                    3600 * float(row[key]) / seconds for key in ("xGoalsFor", "xGoalsAgainst"))
+                if not all(isfinite(value) and value >= 0 for value in rates):
+                    raise ValueError(f"Invalid MoneyPuck all-situations metrics for {game_id}")
+                stats[game_id][row["home_or_away"]] = rates
+                if row.get("penalityMinutesFor") and row.get("iceTime"):
+                    penalty = (float(row["penalityMinutesFor"]), float(row["iceTime"]))
+                    if not all(isfinite(value) and value >= 0 for value in penalty):
+                        raise ValueError(f"Invalid MoneyPuck penalty metrics for {game_id}")
+                    stats[game_id][row["home_or_away"]] += penalty
             elif row["situation"] == "5on5":
                 values = tuple(float(row[key]) for key in
                                ("xGoalsFor", "xGoalsAgainst", "highDangerShotsFor",
-                                "highDangerShotsAgainst", "iceTime"))
+                                "highDangerShotsAgainst", "iceTime", "goalsFor", "goalsAgainst"))
                 if not all(isfinite(value) and value >= 0 for value in values):
                     raise ValueError(f"Invalid MoneyPuck 5v5 metrics for {game_id}")
-                if values[-1] > 0:
+                if values[4] > 0:
                     five_on_five[game_id][row["home_or_away"]] = values
     return stats, five_on_five
 
@@ -84,12 +95,12 @@ def load_powerplays(game_ids, cutoffs):
             for row in payload["data"]:
                 if row["seasonId"] != int(f"{season}{season + 1}"):
                     raise ValueError("Unexpected season in NHL team summary")
-                if row["gamesPlayed"] < MIN_TEAM_GAMES:
-                    continue
                 pp, pk = float(row["powerPlayPct"]), float(row["penaltyKillPct"])
                 if not all(isfinite(value) and 0 <= value <= 1 for value in (pp, pk)):
                     raise ValueError(f"Invalid NHL PP/PK percentages for team {row['teamId']}")
-                teams[row["teamId"]] = {"pp_pct": pp, "pk_pct": pk}
+                pim = row.get("penaltyMinutesPerGame")
+                teams[row["teamId"]] = {"pp_pct": pp, "pk_pct": pk,
+                                        "pim60": float(pim) if pim is not None else None}
             result[season, cutoff.isoformat()] = teams
     except (URLError, TimeoutError, ValueError, KeyError, TypeError) as exc:
         print(f"NHL power-play data unavailable; using baseline fallback: {exc}", file=sys.stderr)
@@ -110,20 +121,19 @@ def underlying_games(games, five_on_five):
 
 
 def weighted_metrics(history, special_teams):
-    """Combine exposure-weighted 5v5 rates with dated season PP/PK percentages."""
-    totals = [0.] * 5
-    weight_sum = 0.
-    for age, row in enumerate(reversed(history)):
-        weight = 2 ** (-age / 10)
-        weight_sum += weight
-        for index, value in enumerate(row):
-            totals[index] += weight * value
-    if not weight_sum or totals[4] <= 0 or special_teams is None:
+    """Combine season exposure-weighted 5v5 rates with dated PP/PK percentages."""
+    totals = [0.] * 7
+    for row in history:
+        for index, value in enumerate(row[:7]):
+            totals[index] += value
+    if not history or totals[4] <= 0:
         return None
     return {
         "xgf60": 3600 * totals[0] / totals[4], "xga60": 3600 * totals[1] / totals[4],
         "hdcf60": 3600 * totals[2] / totals[4], "hdca60": 3600 * totals[3] / totals[4],
-        **special_teams,
+        "gf60": 3600 * totals[5] / totals[4] if all(len(row) >= 7 for row in history) else None,
+        "ga60": 3600 * totals[6] / totals[4] if all(len(row) >= 7 for row in history) else None,
+        **(special_teams or {}),
     }
 
 

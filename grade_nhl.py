@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent
 EASTERN = ZoneInfo("America/New_York")
-TIERS = ("TOP PLAY", "PLAY", "STRONG LEAN", "LEAN")
+TIERS = ("TOP PRIORITY", "TOP PLAY", "PLAY", "STRONG LEAN", "LEAN")
 ALIASES = {"LA": "LAK", "NJ": "NJD", "SJ": "SJS", "TB": "TBL",
            "UTAH": "UTA", "UTAH HC": "UTA", "WSH": "WSH"}
 SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/scoreboard"
@@ -54,7 +54,7 @@ def archive_boards(folder):
     for path in sorted(folder.glob("*.csv")):
         with path.open(newline="", encoding="utf-8-sig") as stream:
             for row in csv.DictReader(stream):
-                if row.get("market") != "fanduel_main":
+                if row.get("market") not in {"fanduel_main", "draftkings_main"}:
                     continue
                 over, under = row.get("over_tier", ""), row.get("under_tier", "")
                 # Early archives had one tier, always for the Over.
@@ -68,7 +68,7 @@ def archive_boards(folder):
                     continue
                 if row.get("quoted_at_utc") and timestamp(row["quoted_at_utc"]) >= start:
                     continue
-                yield Board(date.fromisoformat(row["date"]), team(row["away"]),
+                yield Board(start.astimezone(EASTERN).date(), team(row["away"]),
                             team(row["home"]), start, observed, Decimal(row["line"]),
                             (over, under), str(path.relative_to(ROOT)), row.get("version", "").lower())
 
@@ -90,19 +90,30 @@ def report_boards(text, source):
         if len(cells) not in (10, 12, 13) or not re.fullmatch(r"[A-Z]+ @ [A-Z]+", cells[1]):
             continue
         side_index = {10: 3, 12: 5, 13: 6}[len(cells)]
-        match = re.fullmatch(r"(Over|Under)\s+(\d+(?:\.\d+)?)", cells[side_index], re.IGNORECASE)
+        if version == "v3.0" and len(cells) == 12:
+            match = re.fullmatch(r"([OU])(\d+(?:\.\d+)?)\s+\([^)]+\)", cells[side_index])
+        else:
+            match = re.fullmatch(r"(Over|Under)\s+(\d+(?:\.\d+)?)", cells[side_index], re.IGNORECASE)
         if not match:
             continue
-        start = datetime.combine(day, datetime.strptime(cells[0].removesuffix(" (locked)"), "%I:%M %p").time(), EASTERN)
+        start_text = cells[0].removesuffix(" (locked)")
+        if version == "v3.0":
+            parsed = datetime.strptime(f"{day.year} {start_text}", "%Y %b %d %I:%M %p")
+            start = parsed.replace(tzinfo=EASTERN)
+            if start.date() != day:
+                continue
+        else:
+            start = datetime.combine(day, datetime.strptime(start_text, "%I:%M %p").time(), EASTERN)
         if observed >= start:
             continue
         away, home = map(team, cells[1].split(" @ "))
         key = away, home
-        side, line_value = match.group(1).lower(), Decimal(match.group(2))
+        side = {"o": "over", "u": "under"}.get(match.group(1).lower(), match.group(1).lower())
+        line_value = Decimal(match.group(2))
         entry = groups.setdefault(key, {"start": start, "line": line_value, "decisions": {}})
         if entry["line"] != line_value or entry["start"] != start or side in entry["decisions"]:
             raise ValueError(f"Conflicting report rows in {source}: {key}")
-        entry["decisions"][side] = cells[-1].upper()
+        entry["decisions"][side] = cells[10 if version == "v3.0" else -1].upper()
     for (away, home), entry in groups.items():
         yield Board(day, away, home, entry["start"], observed, entry["line"],
                     (entry["decisions"].get("over", ""), entry["decisions"].get("under", "")), source, version)
@@ -190,7 +201,7 @@ def performance(rows, today):
                ("Season-to-Date", season_start, yesterday))
     out = ["# NHL Performance", "",
            f"As of {today.isoformat()} ET. Periods end yesterday; the season starts July 1.", "",
-           "Latest pre-puck-drop decision per date and matchup from archived FanDuel main lines and "
+           "Latest pre-puck-drop decision per date and matchup from archived FanDuel/DraftKings main lines and "
            "published report history. A final PASS removes an earlier pick. Early single-tier archives "
            "represent Overs. Model versions are combined; this is separate from the official V2.4 live record.",
            "", "Scores: ESPN NHL scoreboard, including overtime and shootouts. Win % = wins / (wins + losses); "

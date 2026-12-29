@@ -1,6 +1,6 @@
 # NHL V3.0 picks — 2026-12-29
 
-Last updated **2026-12-29 06:29 PM EST**
+Last updated **2026-12-29 06:51 PM EST**
 
 ## PLAY vs. PASS Performance Scorecard
 
@@ -17,9 +17,9 @@ Historical graded decisions; earlier model versions are included.
 |---|---|---:|---:|---:|---|---:|---:|---:|---:|---|---|
 | Dec 29 7:00 PM | CBJ @ MTL | 3.34 | 3.52 | 7.02 | O5.5 (-128 FD) | 56.4% | 67.8% | 53.4% | 59.2% | STRONG LEAN | Goalies: Jet Greaves 0.884 Confirmed vs Jakub Dobes 0.878 Confirmed &#124; Rest: 1d+ &#124; STRONG LEAN: 7.02 proj (+3.0% edge). |
 | Dec 29 7:00 PM | DAL @ OTT | 2.23 | 2.43 | 4.86 | O5.5 (+118 FD) | 56.4% | 32.7% | 43.7% | 44.3% | PASS | Goalies: Jake Oettinger 0.908 Confirmed vs Linus Ullmark 0.928 Confirmed &#124; Rest: 1d+ &#124; PASS: 4.86 proj (-1.6% edge). |
-| Dec 29 7:00 PM | NSH @ TBL | 3.46 | 3.27 | 6.88 | O5.5 (-130 FD) | 56.4% | 65.9% | 53.8% | 58.7% | PASS | Goalies: Justus Annunen 0.881 Projected vs Dennis Hildeby 0.887 Confirmed &#124; Rest: NSH: Road B2B, TBL: Home B2B &#124; PASS: 6.88 proj (+2.2% edge). |
+| Dec 29 7:00 PM | NSH @ TBL | 3.46 | 2.67 | 6.29 | O5.5 (-130 FD) | 56.4% | 57.1% | 53.8% | 55.8% | PASS | Goalies: Juuse Saros 0.910 Confirmed vs Dennis Hildeby 0.887 Confirmed &#124; Rest: NSH: Road B2B, TBL: Home B2B &#124; PASS: 6.29 proj (-0.8% edge). |
 | Dec 29 7:00 PM | DET @ NYR | 3.16 | 2.93 | 6.26 | O5.5 (-140 FD) | 56.4% | 56.6% | 55.5% | 56.2% | PASS | Goalies: Daniil Tarasov 0.894 Confirmed vs Dylan Garand 0.899 Confirmed &#124; Rest: DET: Road B2B &#124; PASS: 6.26 proj (-2.2% edge). |
-| Dec 29 7:00 PM | CAR @ PIT | 4.87 | 2.37 | 7.34 | O6.5 (-108 FD) | 45.6% | 61.3% | 49.6% | 52.1% | PASS | Goalies: Brandon Bussi 0.907 Expected vs Sergei Murashov 0.893 Confirmed &#124; Rest: CAR: Road B2B &#124; PASS: 7.34 proj (+0.2% edge). |
+| Dec 29 7:00 PM | CAR @ PIT | 4.87 | 2.37 | 7.34 | O6.5 (-108 FD) | 45.6% | 61.3% | 49.6% | 52.1% | PASS | Goalies: Brandon Bussi 0.907 Confirmed vs Sergei Murashov 0.893 Confirmed &#124; Rest: CAR: Road B2B &#124; PASS: 7.34 proj (+0.2% edge). |
 | Dec 29 8:00 PM | VGK @ CHI | 3.97 | 2.34 | 6.45 | O6.5 (+108 FD) | 45.6% | 48.4% | 45.8% | 46.6% | PASS | Goalies: Adin Hill 0.902 Projected vs Spencer Knight 0.886 Expected &#124; Rest: VGK: Road B2B &#124; PASS: 6.45 proj (-1.5% edge). |
 | Dec 29 8:00 PM | SJS @ CGY | 3.89 | 2.57 | 6.60 | O6.5 (-105 FD) | 45.6% | 50.9% | 48.9% | 48.5% | PASS | Goalies: Eric Comrie Confirmed vs Dustin Wolf 0.883 Confirmed &#124; Rest: SJS: Road B2B &#124; PASS: 6.60 proj (-2.7% edge). |
 | Dec 29 9:00 PM | STL @ COL | 3.32 | 3.63 | 7.10 | O6.5 (-115 FD) | 45.6% | 58.7% | 51.1% | 51.8% | PASS | Goalies: Joel Hofer 0.918 Projected vs Scott Wedgewood 0.887 Confirmed &#124; Rest: 1d+ &#124; PASS: 7.10 proj (-1.7% edge). |
@@ -33,9 +33,9 @@ Historical graded decisions; earlier model versions are included.
 |---|---|---:|---:|---:|---|---:|---:|---:|---:|---|---|
 | Dec 29 7:00 PM | CBJ @ MTL | 3.34 | 3.52 | 7.02 | U5.5 (+104 FD) | 43.6% | 32.2% | 46.6% | 40.8% | PASS | Goalies: Jet Greaves 0.884 Confirmed vs Jakub Dobes 0.878 Confirmed &#124; Rest: 1d+ &#124; PASS: 7.02 proj (-8.2% edge). |
 | Dec 29 7:00 PM | DAL @ OTT | 2.23 | 2.43 | 4.86 | U5.5 (-144 FD) | 43.6% | 67.3% | 56.3% | 55.7% | PASS | Goalies: Jake Oettinger 0.908 Confirmed vs Linus Ullmark 0.928 Confirmed &#124; Rest: 1d+ &#124; PASS: 4.86 proj (-3.3% edge). |
-| Dec 29 7:00 PM | NSH @ TBL | 3.46 | 3.27 | 6.88 | U5.5 (+106 FD) | 43.6% | 34.1% | 46.2% | 41.3% | PASS | Goalies: Justus Annunen 0.881 Projected vs Dennis Hildeby 0.887 Confirmed &#124; Rest: NSH: Road B2B, TBL: Home B2B &#124; PASS: 6.88 proj (-7.2% edge). |
+| Dec 29 7:00 PM | NSH @ TBL | 3.46 | 2.67 | 6.29 | U5.5 (+106 FD) | 43.6% | 42.9% | 46.2% | 44.2% | PASS | Goalies: Juuse Saros 0.910 Confirmed vs Dennis Hildeby 0.887 Confirmed &#124; Rest: NSH: Road B2B, TBL: Home B2B &#124; PASS: 6.29 proj (-4.3% edge). |
 | Dec 29 7:00 PM | DET @ NYR | 3.16 | 2.93 | 6.26 | U5.5 (+114 FD) | 43.6% | 43.4% | 44.5% | 43.8% | PASS | Goalies: Daniil Tarasov 0.894 Confirmed vs Dylan Garand 0.899 Confirmed &#124; Rest: DET: Road B2B &#124; PASS: 6.26 proj (-2.9% edge). |
-| Dec 29 7:00 PM | CAR @ PIT | 4.87 | 2.37 | 7.34 | U6.5 (-112 FD) | 54.4% | 38.7% | 50.4% | 47.9% | PASS | Goalies: Brandon Bussi 0.907 Expected vs Sergei Murashov 0.893 Confirmed &#124; Rest: CAR: Road B2B &#124; PASS: 7.34 proj (-5.0% edge). |
+| Dec 29 7:00 PM | CAR @ PIT | 4.87 | 2.37 | 7.34 | U6.5 (-112 FD) | 54.4% | 38.7% | 50.4% | 47.9% | PASS | Goalies: Brandon Bussi 0.907 Confirmed vs Sergei Murashov 0.893 Confirmed &#124; Rest: CAR: Road B2B &#124; PASS: 7.34 proj (-5.0% edge). |
 | Dec 29 8:00 PM | VGK @ CHI | 3.97 | 2.34 | 6.45 | U6.5 (-132 FD) | 54.4% | 51.6% | 54.2% | 53.4% | PASS | Goalies: Adin Hill 0.902 Projected vs Spencer Knight 0.886 Expected &#124; Rest: VGK: Road B2B &#124; PASS: 6.45 proj (-3.5% edge). |
 | Dec 29 8:00 PM | SJS @ CGY | 3.89 | 2.57 | 6.60 | U6.5 (-115 FD) | 54.4% | 49.1% | 51.1% | 51.5% | PASS | Goalies: Eric Comrie Confirmed vs Dustin Wolf 0.883 Confirmed &#124; Rest: SJS: Road B2B &#124; PASS: 6.60 proj (-2.0% edge). |
 | Dec 29 9:00 PM | STL @ COL | 3.32 | 3.63 | 7.10 | U6.5 (-105 FD) | 54.4% | 41.3% | 48.9% | 48.2% | PASS | Goalies: Joel Hofer 0.918 Projected vs Scott Wedgewood 0.887 Confirmed &#124; Rest: 1d+ &#124; PASS: 7.10 proj (-3.0% edge). |

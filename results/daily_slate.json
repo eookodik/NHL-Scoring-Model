@@ -59,23 +59,23 @@
     "market": "Over",
     "main_line": 6.5,
     "projection": 7.410121090732716,
-    "edge": 1.2895393619362316,
-    "odds": -105,
+    "edge": 0.48924038231743516,
+    "odds": -110,
     "bookmaker": "fanduel",
     "baseline_win_pct": 45.588566,
     "matchup_win_pct": 63.022012,
     "matchup_over_5_5_pct": 72.733308,
     "matchup_over_6_5_pct": 63.022012,
     "matchup_under_6_5_pct": 36.977988,
-    "market_win_pct": 48.916576,
-    "consensus_win_pct": 52.509052,
+    "market_win_pct": 50.0,
+    "consensus_win_pct": 52.870193,
     "away_goalie_status": "CONFIRMED",
     "home_goalie_status": "CONFIRMED",
     "decision": "PLAY",
     "tier": "STRONG LEAN",
-    "composite_score": 70.2,
+    "composite_score": 70.7,
     "reason": "Both teams score well; goalies confirmed; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -85,23 +85,23 @@
     "market": "Under",
     "main_line": 6.5,
     "projection": 7.410121090732716,
-    "edge": -5.997423650081435,
-    "odds": -115,
+    "edge": -5.251145144222191,
+    "odds": -110,
     "bookmaker": "fanduel",
     "baseline_win_pct": 54.411434,
     "matchup_win_pct": 36.977988,
     "matchup_over_5_5_pct": 72.733308,
     "matchup_over_6_5_pct": 63.022012,
     "matchup_under_6_5_pct": 36.977988,
-    "market_win_pct": 51.083424,
-    "consensus_win_pct": 47.490948,
+    "market_win_pct": 50.0,
+    "consensus_win_pct": 47.129807,
     "away_goalie_status": "CONFIRMED",
     "home_goalie_status": "CONFIRMED",
     "decision": "PASS",
     "tier": "PASS",
-    "composite_score": 42.3,
+    "composite_score": 42.2,
     "reason": "Both teams score well; goalies confirmed; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -111,23 +111,23 @@
     "market": "Over",
     "main_line": 6.5,
     "projection": 5.612613372064466,
-    "edge": -6.164039116749004,
-    "odds": 106,
+    "edge": -6.502946547316446,
+    "odds": 104,
     "bookmaker": "fanduel",
     "baseline_win_pct": 45.588566,
     "matchup_win_pct": 35.34709,
     "matchup_over_5_5_pct": 45.893797,
     "matchup_over_6_5_pct": 35.34709,
     "matchup_under_6_5_pct": 64.65291,
-    "market_win_pct": 46.203294,
-    "consensus_win_pct": 42.37965,
+    "market_win_pct": 46.614328,
+    "consensus_win_pct": 42.516661,
     "away_goalie_status": "EXPECTED",
     "home_goalie_status": "CONFIRMED",
     "decision": "PASS",
     "tier": "PASS",
-    "composite_score": 38.0,
+    "composite_score": 38.2,
     "reason": "One team drives scoring; confirmed backup; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -137,23 +137,23 @@
     "market": "Under",
     "main_line": 6.5,
     "projection": 5.612613372064466,
-    "edge": 1.0986106659258699,
-    "odds": -130,
+    "edge": 1.3429878269862194,
+    "odds": -128,
     "bookmaker": "fanduel",
     "baseline_win_pct": 54.411434,
     "matchup_win_pct": 64.65291,
     "matchup_over_5_5_pct": 45.893797,
     "matchup_over_6_5_pct": 35.34709,
     "matchup_under_6_5_pct": 64.65291,
-    "market_win_pct": 53.796706,
-    "consensus_win_pct": 57.62035,
+    "market_win_pct": 53.385672,
+    "consensus_win_pct": 57.483339,
     "away_goalie_status": "EXPECTED",
     "home_goalie_status": "CONFIRMED",
     "decision": "PLAY",
     "tier": "STRONG LEAN",
-    "composite_score": 70.4,
+    "composite_score": 70.3,
     "reason": "One team drives scoring; confirmed backup; steep price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -179,7 +179,7 @@
     "tier": "PASS",
     "composite_score": 54.7,
     "reason": "Both teams score well; unconfirmed backup; B2B fatigue; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -205,7 +205,7 @@
     "tier": "PASS",
     "composite_score": 54.2,
     "reason": "Both teams score well; unconfirmed backup; B2B fatigue; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -231,7 +231,7 @@
     "tier": "PASS",
     "composite_score": 54.8,
     "reason": "One team drives scoring; confirmed backup; B2B fatigue; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -257,7 +257,7 @@
     "tier": "PASS",
     "composite_score": 54.5,
     "reason": "One team drives scoring; confirmed backup; B2B fatigue; steep price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -283,7 +283,7 @@
     "tier": "PASS",
     "composite_score": 48.4,
     "reason": "One team drives scoring; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -309,7 +309,7 @@
     "tier": "LEAN",
     "composite_score": 60.7,
     "reason": "One team drives scoring; goalies unconfirmed; steep price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -335,7 +335,7 @@
     "tier": "STRONG LEAN",
     "composite_score": 71.6,
     "reason": "One team drives scoring; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -361,7 +361,7 @@
     "tier": "PASS",
     "composite_score": 37.6,
     "reason": "One team drives scoring; goalies unconfirmed; steep price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -371,23 +371,23 @@
     "market": "Over",
     "main_line": 5.5,
     "projection": 6.324730239215687,
-    "edge": 2.99247803658218,
-    "odds": -106,
+    "edge": 4.302497477889055,
+    "odds": 102,
     "bookmaker": "fanduel",
     "baseline_win_pct": 56.464754,
     "matchup_win_pct": 57.748013,
     "matchup_over_5_5_pct": 57.748013,
     "matchup_over_6_5_pct": 46.763125,
     "matchup_under_6_5_pct": 53.236875,
-    "market_win_pct": 49.133599,
-    "consensus_win_pct": 54.448789,
+    "market_win_pct": 47.209577,
+    "consensus_win_pct": 53.807448,
     "away_goalie_status": "PROJECTED",
     "home_goalie_status": "PROJECTED",
     "decision": "PLAY",
     "tier": "STRONG LEAN",
-    "composite_score": 71.1,
+    "composite_score": 70.3,
     "reason": "One team drives scoring; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -397,23 +397,23 @@
     "market": "Under",
     "main_line": 5.5,
     "projection": 6.324730239215687,
-    "edge": -7.719816753577002,
-    "odds": -114,
+    "edge": -9.164590830081426,
+    "odds": -124,
     "bookmaker": "fanduel",
     "baseline_win_pct": 43.535246,
     "matchup_win_pct": 42.251987,
     "matchup_over_5_5_pct": 57.748013,
     "matchup_over_6_5_pct": 46.763125,
     "matchup_under_6_5_pct": 53.236875,
-    "market_win_pct": 50.866401,
-    "consensus_win_pct": 45.551211,
+    "market_win_pct": 52.790423,
+    "consensus_win_pct": 46.192552,
     "away_goalie_status": "PROJECTED",
     "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "composite_score": 41.7,
+    "composite_score": 41.9,
     "reason": "One team drives scoring; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -439,7 +439,7 @@
     "tier": "TOP PRIORITY",
     "composite_score": 83.9,
     "reason": "Both teams score well; confirmed backup; B2B fatigue; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -465,7 +465,7 @@
     "tier": "PASS",
     "composite_score": 30.8,
     "reason": "Both teams score well; confirmed backup; B2B fatigue; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -491,7 +491,7 @@
     "tier": "PASS",
     "composite_score": 55.2,
     "reason": "Both teams score well; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -517,7 +517,7 @@
     "tier": "PASS",
     "composite_score": 53.6,
     "reason": "Both teams score well; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -543,7 +543,7 @@
     "tier": "PASS",
     "composite_score": 49.2,
     "reason": "One team drives scoring; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -569,7 +569,7 @@
     "tier": "LEAN",
     "composite_score": 60.0,
     "reason": "One team drives scoring; goalies unconfirmed; steep price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -595,7 +595,7 @@
     "tier": "STRONG LEAN",
     "composite_score": 68.0,
     "reason": "Both teams score well; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -621,7 +621,7 @@
     "tier": "PASS",
     "composite_score": 42.5,
     "reason": "Both teams score well; goalies unconfirmed; steep price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -647,7 +647,7 @@
     "tier": "STRONG LEAN",
     "composite_score": 65.6,
     "reason": "One team drives scoring; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -673,7 +673,7 @@
     "tier": "PASS",
     "composite_score": 45.7,
     "reason": "One team drives scoring; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -682,15 +682,15 @@
     "matchup": "FLA @ NSH",
     "market": "Over",
     "main_line": null,
-    "projection": 6.442348778033662,
+    "projection": 6.442386031646065,
     "edge": null,
     "odds": null,
     "bookmaker": null,
-    "baseline_win_pct": 56.486948,
-    "matchup_win_pct": 59.482404,
-    "matchup_over_5_5_pct": 59.482404,
-    "matchup_over_6_5_pct": 48.717866,
-    "matchup_under_6_5_pct": 51.282134,
+    "baseline_win_pct": 56.486119,
+    "matchup_win_pct": 59.482975,
+    "matchup_over_5_5_pct": 59.482975,
+    "matchup_over_6_5_pct": 48.718453,
+    "matchup_under_6_5_pct": 51.281547,
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
@@ -699,7 +699,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "Both teams score well; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -708,15 +708,15 @@
     "matchup": "FLA @ NSH",
     "market": "Under",
     "main_line": null,
-    "projection": 6.442348778033662,
+    "projection": 6.442386031646065,
     "edge": null,
     "odds": null,
     "bookmaker": null,
-    "baseline_win_pct": 43.513052,
-    "matchup_win_pct": 40.517596,
-    "matchup_over_5_5_pct": 59.482404,
-    "matchup_over_6_5_pct": 48.717866,
-    "matchup_under_6_5_pct": 51.282134,
+    "baseline_win_pct": 43.513881,
+    "matchup_win_pct": 40.517025,
+    "matchup_over_5_5_pct": 59.482975,
+    "matchup_over_6_5_pct": 48.718453,
+    "matchup_under_6_5_pct": 51.281547,
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
@@ -725,7 +725,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "Both teams score well; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -734,15 +734,15 @@
     "matchup": "BOS @ CHI",
     "market": "Over",
     "main_line": null,
-    "projection": 7.160648815924561,
+    "projection": 7.1607477667504975,
     "edge": null,
     "odds": null,
     "bookmaker": null,
-    "baseline_win_pct": 56.486948,
-    "matchup_win_pct": 69.772414,
-    "matchup_over_5_5_pct": 69.772414,
-    "matchup_over_6_5_pct": 59.400999,
-    "matchup_under_6_5_pct": 40.599001,
+    "baseline_win_pct": 56.486119,
+    "matchup_win_pct": 69.773685,
+    "matchup_over_5_5_pct": 69.773685,
+    "matchup_over_6_5_pct": 59.402412,
+    "matchup_under_6_5_pct": 40.597588,
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
@@ -751,7 +751,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "Both teams score well; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -760,15 +760,15 @@
     "matchup": "BOS @ CHI",
     "market": "Under",
     "main_line": null,
-    "projection": 7.160648815924561,
+    "projection": 7.1607477667504975,
     "edge": null,
     "odds": null,
     "bookmaker": null,
-    "baseline_win_pct": 43.513052,
-    "matchup_win_pct": 30.227586,
-    "matchup_over_5_5_pct": 69.772414,
-    "matchup_over_6_5_pct": 59.400999,
-    "matchup_under_6_5_pct": 40.599001,
+    "baseline_win_pct": 43.513881,
+    "matchup_win_pct": 30.226315,
+    "matchup_over_5_5_pct": 69.773685,
+    "matchup_over_6_5_pct": 59.402412,
+    "matchup_under_6_5_pct": 40.597588,
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
@@ -777,7 +777,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "Both teams score well; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -786,15 +786,15 @@
     "matchup": "NJD @ ANA",
     "market": "Over",
     "main_line": null,
-    "projection": 7.496189551132581,
+    "projection": 7.496327072394237,
     "edge": null,
     "odds": null,
     "bookmaker": null,
-    "baseline_win_pct": 56.486948,
-    "matchup_win_pct": 74.070728,
-    "matchup_over_5_5_pct": 74.070728,
-    "matchup_over_6_5_pct": 63.821384,
-    "matchup_under_6_5_pct": 36.178616,
+    "baseline_win_pct": 56.486119,
+    "matchup_win_pct": 74.072345,
+    "matchup_over_5_5_pct": 74.072345,
+    "matchup_over_6_5_pct": 63.823197,
+    "matchup_under_6_5_pct": 36.176803,
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
@@ -803,7 +803,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -812,15 +812,15 @@
     "matchup": "NJD @ ANA",
     "market": "Under",
     "main_line": null,
-    "projection": 7.496189551132581,
+    "projection": 7.496327072394237,
     "edge": null,
     "odds": null,
     "bookmaker": null,
-    "baseline_win_pct": 43.513052,
-    "matchup_win_pct": 25.929272,
-    "matchup_over_5_5_pct": 74.070728,
-    "matchup_over_6_5_pct": 63.821384,
-    "matchup_under_6_5_pct": 36.178616,
+    "baseline_win_pct": 43.513881,
+    "matchup_win_pct": 25.927655,
+    "matchup_over_5_5_pct": 74.072345,
+    "matchup_over_6_5_pct": 63.823197,
+    "matchup_under_6_5_pct": 36.176803,
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
@@ -829,7 +829,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -838,15 +838,15 @@
     "matchup": "PHI @ SJS",
     "market": "Over",
     "main_line": null,
-    "projection": 5.830838413926535,
+    "projection": 5.830832952506134,
     "edge": null,
     "odds": null,
     "bookmaker": null,
-    "baseline_win_pct": 56.486948,
-    "matchup_win_pct": 49.653084,
-    "matchup_over_5_5_pct": 49.653084,
-    "matchup_over_6_5_pct": 38.843328,
-    "matchup_under_6_5_pct": 61.156672,
+    "baseline_win_pct": 56.486119,
+    "matchup_win_pct": 49.652977,
+    "matchup_over_5_5_pct": 49.652977,
+    "matchup_over_6_5_pct": 38.843254,
+    "matchup_under_6_5_pct": 61.156746,
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
@@ -855,7 +855,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -864,15 +864,15 @@
     "matchup": "PHI @ SJS",
     "market": "Under",
     "main_line": null,
-    "projection": 5.830838413926535,
+    "projection": 5.830832952506134,
     "edge": null,
     "odds": null,
     "bookmaker": null,
-    "baseline_win_pct": 43.513052,
-    "matchup_win_pct": 50.346916,
-    "matchup_over_5_5_pct": 49.653084,
-    "matchup_over_6_5_pct": 38.843328,
-    "matchup_under_6_5_pct": 61.156672,
+    "baseline_win_pct": 43.513881,
+    "matchup_win_pct": 50.347023,
+    "matchup_over_5_5_pct": 49.652977,
+    "matchup_over_6_5_pct": 38.843254,
+    "matchup_under_6_5_pct": 61.156746,
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
@@ -881,7 +881,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -890,15 +890,15 @@
     "matchup": "MIN @ PIT",
     "market": "Over",
     "main_line": null,
-    "projection": 6.3873319583367225,
+    "projection": 6.3873896369027685,
     "edge": null,
     "odds": null,
     "bookmaker": null,
-    "baseline_win_pct": 56.486948,
-    "matchup_win_pct": 59.277134,
-    "matchup_over_5_5_pct": 59.277134,
-    "matchup_over_6_5_pct": 47.16611,
-    "matchup_under_6_5_pct": 52.83389,
+    "baseline_win_pct": 56.486119,
+    "matchup_win_pct": 59.278012,
+    "matchup_over_5_5_pct": 59.278012,
+    "matchup_over_6_5_pct": 47.167038,
+    "matchup_under_6_5_pct": 52.832962,
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
@@ -907,7 +907,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; unconfirmed backup; B2B fatigue; price unavailable",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -916,15 +916,15 @@
     "matchup": "MIN @ PIT",
     "market": "Under",
     "main_line": null,
-    "projection": 6.3873319583367225,
+    "projection": 6.3873896369027685,
     "edge": null,
     "odds": null,
     "bookmaker": null,
-    "baseline_win_pct": 43.513052,
-    "matchup_win_pct": 40.722866,
-    "matchup_over_5_5_pct": 59.277134,
-    "matchup_over_6_5_pct": 47.16611,
-    "matchup_under_6_5_pct": 52.83389,
+    "baseline_win_pct": 43.513881,
+    "matchup_win_pct": 40.721988,
+    "matchup_over_5_5_pct": 59.278012,
+    "matchup_over_6_5_pct": 47.167038,
+    "matchup_under_6_5_pct": 52.832962,
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
@@ -933,7 +933,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; unconfirmed backup; B2B fatigue; price unavailable",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -942,15 +942,15 @@
     "matchup": "MTL @ FLA",
     "market": "Over",
     "main_line": null,
-    "projection": 6.655532426547487,
+    "projection": 6.655531090891183,
     "edge": null,
     "odds": null,
     "bookmaker": null,
-    "baseline_win_pct": 56.486948,
-    "matchup_win_pct": 62.669801,
-    "matchup_over_5_5_pct": 62.669801,
-    "matchup_over_6_5_pct": 52.049211,
-    "matchup_under_6_5_pct": 47.950789,
+    "baseline_win_pct": 56.486119,
+    "matchup_win_pct": 62.669781,
+    "matchup_over_5_5_pct": 62.669781,
+    "matchup_over_6_5_pct": 52.049191,
+    "matchup_under_6_5_pct": 47.950809,
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
@@ -959,7 +959,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "Both teams score well; unconfirmed backup; B2B fatigue; price unavailable",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -968,15 +968,15 @@
     "matchup": "MTL @ FLA",
     "market": "Under",
     "main_line": null,
-    "projection": 6.655532426547487,
+    "projection": 6.655531090891183,
     "edge": null,
     "odds": null,
     "bookmaker": null,
-    "baseline_win_pct": 43.513052,
-    "matchup_win_pct": 37.330199,
-    "matchup_over_5_5_pct": 62.669801,
-    "matchup_over_6_5_pct": 52.049211,
-    "matchup_under_6_5_pct": 47.950789,
+    "baseline_win_pct": 43.513881,
+    "matchup_win_pct": 37.330219,
+    "matchup_over_5_5_pct": 62.669781,
+    "matchup_over_6_5_pct": 52.049191,
+    "matchup_under_6_5_pct": 47.950809,
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
@@ -985,7 +985,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "Both teams score well; unconfirmed backup; B2B fatigue; price unavailable",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -994,15 +994,15 @@
     "matchup": "EDM @ DET",
     "market": "Over",
     "main_line": null,
-    "projection": 6.51204158601048,
+    "projection": 6.512044657094868,
     "edge": null,
     "odds": null,
     "bookmaker": null,
-    "baseline_win_pct": 56.486948,
-    "matchup_win_pct": 60.82125,
-    "matchup_over_5_5_pct": 60.82125,
-    "matchup_over_6_5_pct": 49.51961,
-    "matchup_under_6_5_pct": 50.48039,
+    "baseline_win_pct": 56.486119,
+    "matchup_win_pct": 60.821264,
+    "matchup_over_5_5_pct": 60.821264,
+    "matchup_over_6_5_pct": 49.519694,
+    "matchup_under_6_5_pct": 50.480306,
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
@@ -1011,7 +1011,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   },
   {
     "sport": "NHL",
@@ -1020,15 +1020,15 @@
     "matchup": "EDM @ DET",
     "market": "Under",
     "main_line": null,
-    "projection": 6.51204158601048,
+    "projection": 6.512044657094868,
     "edge": null,
     "odds": null,
     "bookmaker": null,
-    "baseline_win_pct": 43.513052,
-    "matchup_win_pct": 39.17875,
-    "matchup_over_5_5_pct": 60.82125,
-    "matchup_over_6_5_pct": 49.51961,
-    "matchup_under_6_5_pct": 50.48039,
+    "baseline_win_pct": 43.513881,
+    "matchup_win_pct": 39.178736,
+    "matchup_over_5_5_pct": 60.821264,
+    "matchup_over_6_5_pct": 49.519694,
+    "matchup_under_6_5_pct": 50.480306,
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
@@ -1037,6 +1037,6 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T21:13:57.654895+00:00"
+    "updated_at": "2026-12-30T23:53:04.842270+00:00"
   }
 ]

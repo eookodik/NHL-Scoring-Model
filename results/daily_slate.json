@@ -456,23 +456,23 @@
     "matchup": "PHI @ SEA",
     "market": "Over",
     "main_line": 6.5,
-    "projection": 6.83706403897144,
-    "edge": -1.639335668780889,
+    "projection": 6.465484907627919,
+    "edge": -3.5883064416179336,
     "odds": -106,
     "bookmaker": "fanduel",
     "baseline_win_pct": 45.577684,
-    "matchup_win_pct": 54.739642,
-    "matchup_over_5_5_pct": 65.342429,
-    "matchup_over_6_5_pct": 54.739642,
-    "matchup_under_6_5_pct": 45.260358,
+    "matchup_win_pct": 48.89273,
+    "matchup_over_5_5_pct": 60.017408,
+    "matchup_over_6_5_pct": 48.89273,
+    "matchup_under_6_5_pct": 51.10727,
     "market_win_pct": 49.133599,
-    "consensus_win_pct": 49.816975,
-    "away_goalie_status": "CONFIRMED",
-    "home_goalie_status": "EXPECTED",
+    "consensus_win_pct": 47.868004,
+    "away_goalie_status": "PROJECTED",
+    "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "reason": "Goalies: Dan Vladar 0.878 Confirmed vs Philipp Grubauer 0.891 Expected | Rest: 1d+ | PASS: 6.84 proj (-1.6% edge).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "reason": "Goalies: Joseph Woll 0.896 Projected vs Philipp Grubauer 0.891 Projected | Rest: 1d+ | PASS: 6.47 proj (-3.6% edge).",
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -481,23 +481,23 @@
     "matchup": "PHI @ SEA",
     "market": "Under",
     "main_line": 6.5,
-    "projection": 6.83706403897144,
-    "edge": -3.0880030482139387,
+    "projection": 6.465484907627919,
+    "edge": -1.1390322753768944,
     "odds": -114,
     "bookmaker": "fanduel",
     "baseline_win_pct": 54.422316,
-    "matchup_win_pct": 45.260358,
-    "matchup_over_5_5_pct": 65.342429,
-    "matchup_over_6_5_pct": 54.739642,
-    "matchup_under_6_5_pct": 45.260358,
+    "matchup_win_pct": 51.10727,
+    "matchup_over_5_5_pct": 60.017408,
+    "matchup_over_6_5_pct": 48.89273,
+    "matchup_under_6_5_pct": 51.10727,
     "market_win_pct": 50.866401,
-    "consensus_win_pct": 50.183025,
-    "away_goalie_status": "CONFIRMED",
-    "home_goalie_status": "EXPECTED",
+    "consensus_win_pct": 52.131996,
+    "away_goalie_status": "PROJECTED",
+    "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "reason": "Goalies: Dan Vladar 0.878 Confirmed vs Philipp Grubauer 0.891 Expected | Rest: 1d+ | PASS: 6.84 proj (-3.1% edge).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "reason": "Goalies: Joseph Woll 0.896 Projected vs Philipp Grubauer 0.891 Projected | Rest: 1d+ | PASS: 6.47 proj (-1.1% edge).",
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -518,11 +518,11 @@
     "market_win_pct": 51.083424,
     "consensus_win_pct": 51.097485,
     "away_goalie_status": "PROJECTED",
-    "home_goalie_status": "CONFIRMED",
+    "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "reason": "Goalies: Anthony Stolarz 0.906 Projected vs Lukas Dostal 0.850 Confirmed | Rest: 1d+ | PASS: 6.96 proj (-2.4% edge).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "reason": "Goalies: Anthony Stolarz 0.906 Projected vs Lukas Dostal 0.850 Projected | Rest: 1d+ | PASS: 6.96 proj (-2.4% edge).",
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -543,11 +543,11 @@
     "market_win_pct": 48.916576,
     "consensus_win_pct": 48.902515,
     "away_goalie_status": "PROJECTED",
-    "home_goalie_status": "CONFIRMED",
+    "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "reason": "Goalies: Anthony Stolarz 0.906 Projected vs Lukas Dostal 0.850 Confirmed | Rest: 1d+ | PASS: 6.96 proj (-2.3% edge).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "reason": "Goalies: Anthony Stolarz 0.906 Projected vs Lukas Dostal 0.850 Projected | Rest: 1d+ | PASS: 6.96 proj (-2.3% edge).",
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -567,12 +567,12 @@
     "matchup_under_6_5_pct": 47.139891,
     "market_win_pct": 54.200884,
     "consensus_win_pct": 58.158361,
-    "away_goalie_status": "CONFIRMED",
-    "home_goalie_status": "EXPECTED",
+    "away_goalie_status": "PROJECTED",
+    "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "reason": "Goalies: Logan Thompson 0.893 Confirmed vs Ilya Sorokin 0.918 Expected | Rest: 1d+ | PASS: 6.72 proj (+1.3% edge).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "reason": "Goalies: Logan Thompson 0.893 Projected vs Ilya Sorokin 0.918 Projected | Rest: 1d+ | PASS: 6.72 proj (+1.3% edge).",
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -592,12 +592,12 @@
     "matchup_under_6_5_pct": 47.139891,
     "market_win_pct": 45.799116,
     "consensus_win_pct": 41.841639,
-    "away_goalie_status": "CONFIRMED",
-    "home_goalie_status": "EXPECTED",
+    "away_goalie_status": "PROJECTED",
+    "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "reason": "Goalies: Logan Thompson 0.893 Confirmed vs Ilya Sorokin 0.918 Expected | Rest: 1d+ | PASS: 6.72 proj (-6.2% edge).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "reason": "Goalies: Logan Thompson 0.893 Projected vs Ilya Sorokin 0.918 Projected | Rest: 1d+ | PASS: 6.72 proj (-6.2% edge).",
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -607,22 +607,22 @@
     "market": "Over",
     "main_line": 6.5,
     "projection": 7.409974105268122,
-    "edge": 1.3899641333305568,
-    "odds": -104,
+    "edge": 1.2888756882207808,
+    "odds": -105,
     "bookmaker": "fanduel",
     "baseline_win_pct": 45.588566,
     "matchup_win_pct": 63.020021,
     "matchup_over_5_5_pct": 72.731546,
     "matchup_over_6_5_pct": 63.020021,
     "matchup_under_6_5_pct": 36.979979,
-    "market_win_pct": 48.502482,
-    "consensus_win_pct": 52.370356,
+    "market_win_pct": 48.916576,
+    "consensus_win_pct": 52.508388,
     "away_goalie_status": "PROJECTED",
     "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "reason": "Goalies: Ukko-Pekka Luukkonen 0.888 Projected vs Jacob Markstrom 0.902 Projected | Rest: 1d+ | PASS: 7.41 proj (+1.4% edge).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "reason": "Goalies: Ukko-Pekka Luukkonen 0.888 Projected vs Jacob Markstrom 0.902 Projected | Rest: 1d+ | PASS: 7.41 proj (+1.3% edge).",
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -632,22 +632,22 @@
     "market": "Under",
     "main_line": 6.5,
     "projection": 7.409974105268122,
-    "edge": -6.498796657165778,
-    "odds": -118,
+    "edge": -5.9967599763659845,
+    "odds": -115,
     "bookmaker": "fanduel",
     "baseline_win_pct": 54.411434,
     "matchup_win_pct": 36.979979,
     "matchup_over_5_5_pct": 72.731546,
     "matchup_over_6_5_pct": 63.020021,
     "matchup_under_6_5_pct": 36.979979,
-    "market_win_pct": 51.497518,
-    "consensus_win_pct": 47.629644,
+    "market_win_pct": 51.083424,
+    "consensus_win_pct": 47.491612,
     "away_goalie_status": "PROJECTED",
     "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "reason": "Goalies: Ukko-Pekka Luukkonen 0.888 Projected vs Jacob Markstrom 0.902 Projected | Rest: 1d+ | PASS: 7.41 proj (-6.5% edge).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "reason": "Goalies: Ukko-Pekka Luukkonen 0.888 Projected vs Jacob Markstrom 0.902 Projected | Rest: 1d+ | PASS: 7.41 proj (-6.0% edge).",
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -656,23 +656,23 @@
     "matchup": "EDM @ BOS",
     "market": "Over",
     "main_line": 6.5,
-    "projection": 5.619105880997754,
-    "edge": -7.457717400558489,
-    "odds": -102,
+    "projection": 6.427140017993655,
+    "edge": -2.867739603286523,
+    "odds": 100,
     "bookmaker": "fanduel",
     "baseline_win_pct": 45.588566,
-    "matchup_win_pct": 35.45145,
-    "matchup_over_5_5_pct": 46.00606,
-    "matchup_over_6_5_pct": 35.45145,
-    "matchup_under_6_5_pct": 64.54855,
-    "market_win_pct": 48.071979,
-    "consensus_win_pct": 43.037332,
+    "matchup_win_pct": 48.16873,
+    "matchup_over_5_5_pct": 59.544059,
+    "matchup_over_6_5_pct": 48.16873,
+    "matchup_under_6_5_pct": 51.83127,
+    "market_win_pct": 47.639485,
+    "consensus_win_pct": 47.13226,
     "away_goalie_status": "PROJECTED",
-    "home_goalie_status": "CONFIRMED",
+    "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "reason": "Goalies: Devon Levi 0.905 Projected vs Michael DiPietro 0.925 Confirmed | Rest: 1d+ | PASS: 5.62 proj (-7.5% edge).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "reason": "Goalies: Devon Levi 0.905 Projected vs Jeremy Swayman 0.883 Projected | Rest: 1d+ | PASS: 6.43 proj (-2.9% edge).",
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -681,23 +681,23 @@
     "matchup": "EDM @ BOS",
     "market": "Under",
     "main_line": 6.5,
-    "projection": 5.619105880997754,
-    "edge": 2.4172133501534465,
-    "odds": -120,
+    "projection": 6.427140017993655,
+    "edge": -2.0872153516684477,
+    "odds": -122,
     "bookmaker": "fanduel",
     "baseline_win_pct": 54.411434,
-    "matchup_win_pct": 64.54855,
-    "matchup_over_5_5_pct": 46.00606,
-    "matchup_over_6_5_pct": 35.45145,
-    "matchup_under_6_5_pct": 64.54855,
-    "market_win_pct": 51.928021,
-    "consensus_win_pct": 56.962668,
+    "matchup_win_pct": 51.83127,
+    "matchup_over_5_5_pct": 59.544059,
+    "matchup_over_6_5_pct": 48.16873,
+    "matchup_under_6_5_pct": 51.83127,
+    "market_win_pct": 52.360515,
+    "consensus_win_pct": 52.86774,
     "away_goalie_status": "PROJECTED",
-    "home_goalie_status": "CONFIRMED",
+    "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "reason": "Goalies: Devon Levi 0.905 Projected vs Michael DiPietro 0.925 Confirmed | Rest: 1d+ | PASS: 5.62 proj (+2.4% edge).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "reason": "Goalies: Devon Levi 0.905 Projected vs Jeremy Swayman 0.883 Projected | Rest: 1d+ | PASS: 6.43 proj (-2.1% edge).",
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -722,7 +722,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Joey Daccord 0.874 Projected vs Leevi Merilinen 0.882 Projected | Rest: SEA: Road B2B | PASS: 6.97 proj (-1.6% edge).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -747,7 +747,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Joey Daccord 0.874 Projected vs Leevi Merilinen 0.882 Projected | Rest: SEA: Road B2B | PASS: 6.97 proj (-3.1% edge).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -772,7 +772,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Sergei Bobrovsky 0.881 Projected vs Darcy Kuemper 0.888 Projected | Rest: TOR: Road B2B | PASS: 6.97 proj (+1.5% edge).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -797,7 +797,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Sergei Bobrovsky 0.881 Projected vs Darcy Kuemper 0.888 Projected | Rest: TOR: Road B2B | PASS: 6.97 proj (-6.4% edge).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -822,7 +822,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Arturs Silovs 0.873 Projected vs Linus Ullmark 0.928 Projected | Rest: 1d+ | PASS: 5.98 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -847,7 +847,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Arturs Silovs 0.873 Projected vs Linus Ullmark 0.928 Projected | Rest: 1d+ | PASS: 5.98 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -872,7 +872,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Pyotr Kochetkov 0.911 Projected vs John Gibson 0.856 Projected | Rest: 1d+ | PASS: 7.48 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -897,7 +897,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Pyotr Kochetkov 0.911 Projected vs John Gibson 0.856 Projected | Rest: 1d+ | PASS: 7.48 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -922,7 +922,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Jacob Fowler 0.906 Projected vs Andrei Vasilevskiy 0.896 Projected | Rest: 1d+ | PASS: 6.26 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -947,7 +947,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Jacob Fowler 0.906 Projected vs Andrei Vasilevskiy 0.896 Projected | Rest: 1d+ | PASS: 6.26 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -967,12 +967,12 @@
     "matchup_under_6_5_pct": 29.143353,
     "market_win_pct": null,
     "consensus_win_pct": null,
-    "away_goalie_status": "CONFIRMED",
+    "away_goalie_status": "PROJECTED",
     "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "reason": "Goalies: Charlie Lindgren 0.849 Confirmed vs Cam Talbot 0.894 Projected | Rest: WSH: Road B2B | PASS: 8.04 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "reason": "Goalies: Charlie Lindgren 0.849 Projected vs Cam Talbot 0.894 Projected | Rest: WSH: Road B2B | PASS: 8.04 proj (price unavailable).",
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -992,12 +992,12 @@
     "matchup_under_6_5_pct": 29.143353,
     "market_win_pct": null,
     "consensus_win_pct": null,
-    "away_goalie_status": "CONFIRMED",
+    "away_goalie_status": "PROJECTED",
     "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "reason": "Goalies: Charlie Lindgren 0.849 Confirmed vs Cam Talbot 0.894 Projected | Rest: WSH: Road B2B | PASS: 8.04 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "reason": "Goalies: Charlie Lindgren 0.849 Projected vs Cam Talbot 0.894 Projected | Rest: WSH: Road B2B | PASS: 8.04 proj (price unavailable).",
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1022,7 +1022,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Joel Hofer 0.918 Projected vs Carter Hart 0.885 Projected | Rest: 1d+ | PASS: 6.62 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1047,7 +1047,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Joel Hofer 0.918 Projected vs Carter Hart 0.885 Projected | Rest: 1d+ | PASS: 6.62 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1068,11 +1068,11 @@
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
-    "home_goalie_status": "CONFIRMED",
+    "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "reason": "Goalies: Mackenzie Blackwood 0.906 Projected vs Karel Vejmelka 0.884 Confirmed | Rest: 1d+ | PASS: 6.16 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "reason": "Goalies: Mackenzie Blackwood 0.906 Projected vs Karel Vejmelka 0.884 Projected | Rest: 1d+ | PASS: 6.16 proj (price unavailable).",
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1093,11 +1093,11 @@
     "market_win_pct": null,
     "consensus_win_pct": null,
     "away_goalie_status": "PROJECTED",
-    "home_goalie_status": "CONFIRMED",
+    "home_goalie_status": "PROJECTED",
     "decision": "PASS",
     "tier": "PASS",
-    "reason": "Goalies: Mackenzie Blackwood 0.906 Projected vs Karel Vejmelka 0.884 Confirmed | Rest: 1d+ | PASS: 6.16 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "reason": "Goalies: Mackenzie Blackwood 0.906 Projected vs Karel Vejmelka 0.884 Projected | Rest: 1d+ | PASS: 6.16 proj (price unavailable).",
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1122,7 +1122,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Stuart Skinner 0.891 Projected vs Dustin Wolf 0.883 Projected | Rest: 1d+ | PASS: 7.61 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1147,7 +1147,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Stuart Skinner 0.891 Projected vs Dustin Wolf 0.883 Projected | Rest: 1d+ | PASS: 7.61 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1172,7 +1172,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Dylan Garand 0.899 Projected vs Jake Oettinger 0.908 Projected | Rest: 1d+ | PASS: 5.94 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1197,7 +1197,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Dylan Garand 0.899 Projected vs Jake Oettinger 0.908 Projected | Rest: 1d+ | PASS: 5.94 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1222,7 +1222,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Jacob Markstrom 0.902 Projected vs Juuse Saros 0.910 Projected | Rest: 1d+ | PASS: 6.43 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1247,7 +1247,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Jacob Markstrom 0.902 Projected vs Juuse Saros 0.910 Projected | Rest: 1d+ | PASS: 6.43 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1272,7 +1272,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Jeremy Swayman 0.883 Projected vs Spencer Knight 0.886 Projected | Rest: 1d+ | PASS: 7.17 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1297,7 +1297,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Jeremy Swayman 0.883 Projected vs Spencer Knight 0.886 Projected | Rest: 1d+ | PASS: 7.17 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1322,7 +1322,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Connor Hellebuyck 0.905 Projected vs Lukas Dostal 0.850 Projected | Rest: 1d+ | PASS: 7.50 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1347,7 +1347,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Connor Hellebuyck 0.905 Projected vs Lukas Dostal 0.850 Projected | Rest: 1d+ | PASS: 7.50 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1372,7 +1372,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Joseph Woll 0.896 Projected vs Yaroslav Askarov 0.887 Projected | Rest: 1d+ | PASS: 5.89 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1397,7 +1397,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Joseph Woll 0.896 Projected vs Yaroslav Askarov 0.887 Projected | Rest: 1d+ | PASS: 5.89 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1422,7 +1422,7 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Jesper Wallstedt 0.904 Projected vs Sergei Murashov 0.893 Projected | Rest: PIT: Home B2B | PASS: 6.21 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   },
   {
     "sport": "NHL",
@@ -1447,6 +1447,6 @@
     "decision": "PASS",
     "tier": "PASS",
     "reason": "Goalies: Jesper Wallstedt 0.904 Projected vs Sergei Murashov 0.893 Projected | Rest: PIT: Home B2B | PASS: 6.21 proj (price unavailable).",
-    "updated_at": "2026-12-29T23:51:11.307001+00:00"
+    "updated_at": "2026-12-30T02:05:41.696348+00:00"
   }
 ]

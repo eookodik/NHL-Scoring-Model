@@ -561,6 +561,10 @@ def add_market_checks(row):
     market_sum = sum(implied.values()) if None not in implied.values() else None
     for side in ("over", "under"):
         row[f"{side}_tier"] = "PASS" if standard else ""
+        row[f"{side}_composite_score"] = None
+        for field in ("market_win_probability", "three_way_win_probability", "model_gap_pp",
+                      "baseline_gap_pp", "break_even"):
+            row[f"{side}_{field}"] = None
         break_even = implied[side]
         if break_even is None:
             row[f"{side}_parlay_flag"] = "PRICE MISSING"
@@ -577,7 +581,6 @@ def add_market_checks(row):
         model_gap = 100 * (model - break_even)
         baseline_gap = 100 * (baseline - break_even)
         row[f"{side}_break_even"] = break_even
-        row[f"{side}_model_gap_pp"] = model_gap
         row[f"{side}_baseline_gap_pp"] = baseline_gap
         if min(model_gap, baseline_gap) > 0:
             flag = "BOTH CLEAR"
@@ -594,15 +597,48 @@ def add_market_checks(row):
             row[f"{side}_three_way_win_probability"] = three_way
             edge = three_way - break_even
             row[f"{side}_model_gap_pp"] = 100 * edge
-            row[f"{side}_tier"] = edge_tier(three_way, break_even)
+            score = composite_score(row, side, three_way, break_even, market_sum)
+            row[f"{side}_composite_score"] = score
+            row[f"{side}_tier"] = score_tier(score)
 
 
-def edge_tier(win_probability, implied):
-    edge = win_probability - implied
-    if edge >= .045 and win_probability >= .56:
+def clamp_score(value):
+    return max(0., min(100., value))
+
+
+def composite_score(row, side, win_probability, implied, market_sum):
+    """Uncalibrated, bounded component scores; projections remain unchanged."""
+    direction = 1 if side == "over" else -1
+    projection = clamp_score(50 + 25 * direction * (row["projected_total"] - float(row["line"])))
+    probability = clamp_score(50 + 500 * (win_probability - .5))
+    rates = [row.get(f"{team}_reg_goals") for team in ("away", "home")]
+    two_way = (20 * clamp_score(200 * (min(rates) - 2.4)) / 100
+               * clamp_score(2000 * (win_probability - .5)) / 100
+               if all(isinstance(rate, (int, float)) and math.isfinite(rate) for rate in rates) else 0)
+    goalie = 0.
+    fatigue = 0.
+    for team in ("away", "home"):
+        status = goalie_status(row.get(f"{team}_goalie_status"))
+        certainty = {"CONFIRMED": 1., "EXPECTED": .75, "PROJECTED": .5}.get(status, 0.)
+        adjustment = row.get(f"{team}_goalie_adjustment")
+        if isinstance(adjustment, (int, float)) and math.isfinite(adjustment):
+            goalie -= 12.5 * adjustment * certainty
+        if row.get(f"{team}_goalie_is_backup") in (True, "True"):
+            goalie += 4 * certainty
+        if row.get(f"{team}_back_to_back") in (True, "True"):
+            fatigue -= 1 if team == "away" else 2.4
+    matchup = clamp_score(50 + direction * (two_way + goalie + fatigue))
+    price = clamp_score(100 - 200 * max(0, implied - .5) - 250 * max(0, market_sum - 1))
+    return round(.35 * projection + .25 * probability + .25 * matchup + .15 * price, 1)
+
+
+def score_tier(score):
+    if score >= 75:
         return "TOP PRIORITY"
-    if edge >= .025 and win_probability >= .54:
+    if score >= 65:
         return "STRONG LEAN"
+    if score >= 58:
+        return "LEAN"
     return "PASS"
 
 
@@ -638,6 +674,7 @@ def market_board(rows, sides=("over", "under")):
         "matchup_probability": row[f"p_{side}"], "push_probability": row["p_push"],
         "market_win_probability": row.get(f"{side}_market_win_probability"),
         "three_way_win_probability": row.get(f"{side}_three_way_win_probability"),
+        "composite_score": row.get(f"{side}_composite_score"),
         "tier": row[f"{side}_tier"],
         "reason": slate_reason(row, side),
         "anti_steam_drop": row.get("anti_steam_drop"),
@@ -652,7 +689,8 @@ def market_board(rows, sides=("over", "under")):
         "quote_source": row["quote_source"], "final_total": row["final_total"],
         "result": row["result" if side == "over" else "under_result"],
     } for row in rows if standard_main_line(row) for side in sides]
-    return sorted(board, key=lambda row: -(row["three_way_win_probability"] or 0))
+    return sorted(board, key=lambda row: (-(row["composite_score"] if row["composite_score"] is not None else -1),
+                                          -(row["three_way_win_probability"] or 0)))
 
 
 def replay_main_lines(rows, archive, historical_quotes):
@@ -818,11 +856,10 @@ def grade_archive(path, games):
 
 
 def rank_slate(rows):
-    """Rank main-line games by their higher three-way side probability."""
+    """Rank main-line games by their higher composite side score."""
     def ranking_score(row):
         if standard_main_line(row):
-            return max(row.get("over_three_way_win_probability", 0),
-                       row.get("under_three_way_win_probability", 0))
+            return max(row.get("over_composite_score") or 0, row.get("under_composite_score") or 0)
         return row["p_over"]
 
     ranks = defaultdict(int)
@@ -831,8 +868,8 @@ def rank_slate(rows):
         ranks[group] += 1
         row["rank"] = ranks[group]
         row["model_minus_line"] = row["projected_total"] - row["line"]
-        best_side = ("over" if row.get("over_three_way_win_probability", 0)
-                     >= row.get("under_three_way_win_probability", 0) else "under")
+        best_side = ("over" if (row.get("over_composite_score") or 0)
+                     >= (row.get("under_composite_score") or 0) else "under")
         row["tier"] = row.get(f"{best_side}_tier", "")
 
 
@@ -917,20 +954,32 @@ def goalie_status(value):
 
 
 def slate_reason(game, side):
-    goalies = []
-    for team in ("away", "home"):
-        status = goalie_status(game.get(f"{team}_goalie_status")) or "UNAVAILABLE"
-        name = game.get(f"{team}_selected_goalie") or game[team]
-        sv = game.get(f"{team}_goalie_last10_save_pct")
-        if sv is None:
-            sv = game.get(f"{team}_goalie_save_pct")
-        goalies.append(f"{name} {sv:.3f} {status.title()}" if isinstance(sv, (int, float))
-                       and math.isfinite(sv) else f"{name} {status.title()}")
-    edge = game.get(f"{side}_model_gap_pp")
-    tier = game.get(f"{side}_tier") or "PASS"
-    driver = f"{tier}: {game['projected_total']:.2f} proj"
-    driver += f" ({edge:+.1f}% edge)." if edge is not None else " (price unavailable)."
-    return f"Goalies: {' vs '.join(goalies)} | Rest: {rest_caution(game)} | {driver}"
+    rates = [game.get(f"{team}_reg_goals") for team in ("away", "home")]
+    if not all(isinstance(rate, (int, float)) and math.isfinite(rate) for rate in rates):
+        scoring = "Scoring estimates unavailable"
+    elif min(rates) >= 2.9:
+        scoring = "Both teams score well"
+    elif max(rates) >= 2.9:
+        scoring = "One team drives scoring"
+    else:
+        scoring = "Both teams score modestly"
+    backups = [team for team in ("away", "home") if game.get(f"{team}_goalie_is_backup") in (True, "True")]
+    statuses = [goalie_status(game.get(f"{team}_goalie_status")) for team in ("away", "home")]
+    if backups:
+        goalie = ("confirmed backup" if any(statuses[("away", "home").index(team)] == "CONFIRMED"
+                                            for team in backups) else "unconfirmed backup")
+    elif all(status == "CONFIRMED" for status in statuses):
+        goalie = "goalies confirmed"
+    elif any(status is None for status in statuses):
+        goalie = "goalies unavailable"
+    else:
+        goalie = "goalies unconfirmed"
+    fatigue = any(game.get(f"{team}_back_to_back") in (True, "True") for team in ("away", "home"))
+    implied = {item: implied_probability(game.get(f"{item}_american")) for item in ("over", "under")}
+    price = ("price unavailable" if None in implied.values() else
+             "high book margin" if sum(implied.values()) > 1.06 else
+             "steep price" if implied[side] > .56 else "lower price")
+    return f"{scoring}; {goalie}; {'B2B fatigue; ' if fatigue else ''}{price}"
 
 
 def daily_slate_records(rows, as_of):
@@ -956,7 +1005,8 @@ def daily_slate_records(rows, as_of):
                 "consensus_win_pct": percent_value(game.get(f"{side}_three_way_win_probability")),
                 "away_goalie_status": goalie_status(game.get("away_goalie_status")),
                 "home_goalie_status": goalie_status(game.get("home_goalie_status")),
-                "decision": "PLAY" if tier in {"TOP PRIORITY", "STRONG LEAN"} else "PASS", "tier": tier,
+                "decision": "PASS" if tier == "PASS" else "PLAY", "tier": tier,
+                "composite_score": game.get(f"{side}_composite_score"),
                 "reason": slate_reason(game, side),
                 "updated_at": game.get("forecast_at_utc") or as_of.isoformat(),
             })
@@ -1006,13 +1056,22 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
         "sport", "game_id", "start_et", "matchup", "market", "main_line", "projection", "edge", "odds", "bookmaker",
         "baseline_win_pct", "matchup_win_pct", "matchup_over_5_5_pct", "matchup_over_6_5_pct",
         "matchup_under_6_5_pct", "market_win_pct", "consensus_win_pct",
-        "away_goalie_status", "home_goalie_status", "decision", "tier", "reason", "updated_at"]
+        "away_goalie_status", "home_goalie_status", "decision", "tier", "composite_score", "reason", "updated_at"]
     seen = set()
     if history_path.exists():
         with history_path.open(newline="", encoding="utf-8") as stream:
             reader = csv.DictReader(stream)
             columns = reader.fieldnames or columns
-            seen = {(row["game_id"], row["market"], row["updated_at"]) for row in reader}
+            existing = list(reader)
+            seen = {(row["game_id"], row["market"], row["updated_at"]) for row in existing}
+        if "composite_score" not in columns:
+            columns = [*columns, "composite_score"]
+            pending = history_path.with_suffix(".tmp")
+            with pending.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=columns, lineterminator="\n")
+                writer.writeheader()
+                writer.writerows(existing)
+            pending.replace(history_path)
     new = [record for record in records
            if (str(record["game_id"]), record["market"], record["updated_at"]) not in seen]
     if new or not history_path.exists():
@@ -1036,8 +1095,8 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
         rate = f"{wins / (wins + losses):.1%}" if wins + losses else "—"
         page.append(f"| {decision} | {wins} | {losses} | {results.count('PUSH')} | {rate} |")
 
-    header = ["| Start ET | Matchup | Away | Home | Total | Pick / Odds | Base % | Match % | Mkt % | Win % | Decision | Reason |",
-              "|---|---|---:|---:|---:|---|---:|---:|---:|---:|---|---|"]
+    header = ["|Time|Matchup|Proj|Pick/Odds|Base%|Match%|Win%|Edge|Decision|Reason|",
+              "|---|---|---:|---|---:|---:|---:|---:|---|---|"]
 
     def format_number(value, pattern):
         return format(value, pattern) if isinstance(value, (int, float)) and math.isfinite(value) else "—"
@@ -1048,30 +1107,32 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
         lines = list(header)
         for game in games:
             start = parse_time(game["start_et"]).astimezone(EASTERN)
-            label = start.strftime("%b %d %I:%M %p").replace(" 0", " ")
+            label = start.strftime("%m/%d %H:%M")
             if as_of >= start:
-                label += " (locked)"
+                label += "*"
             price = game.get(f"{side}_american")
             price_text = f"{int(price):+d}" if implied_probability(price) is not None else "—"
-            book = {"fanduel_main": " FD", "draftkings_main": " DK"}.get(game["market"], "")
-            pick = f"{side[0].upper()}{float(game['line']):g} ({price_text}{book})"
-            cells = [label, f"{game['away']} @ {game['home']}",
-                     format_number(game.get("away_reg_goals"), ".2f"),
-                     format_number(game.get("home_reg_goals"), ".2f"),
+            book = {"fanduel_main": "FD", "draftkings_main": "DK"}.get(game["market"], "")
+            pick = f"{side[0].upper()}{float(game['line']):g}/{price_text}{book}"
+            score = game.get(f"{side}_composite_score")
+            tier = game.get(f"{side}_tier") or "PASS"
+            decision = f"{tier} ({score:.1f})" if isinstance(score, (int, float)) else tier
+            cells = [label, f"{game['away']}@{game['home']}",
                      format_number(game.get("projected_total"), ".2f"), pick,
-                     format_number(game.get(f"baseline_p_{side}"), ".1%"),
-                     format_number(game.get(f"p_{side}"), ".1%"),
-                     format_number(game.get(f"{side}_market_win_probability"), ".1%"),
-                     format_number(game.get(f"{side}_three_way_win_probability"), ".1%"),
-                     game.get(f"{side}_tier") or "PASS",
+                     format_number(game.get(f"baseline_p_{side}"), ".0%"),
+                     format_number(game.get(f"p_{side}"), ".0%"),
+                     format_number(game.get(f"{side}_three_way_win_probability"), ".0%"),
+                     format_number(game.get(f"{side}_model_gap_pp"), "+.1f"),
+                     decision,
                      slate_reason(game, side).replace("|", "&#124;").replace("\n", " ")]
-            lines.append("| " + " | ".join(cells) + " |")
+            lines.append("|" + "|".join(cells) + "|")
         return lines
 
     today_games = [game for game in evaluated if parse_time(game["start_et"]).astimezone(EASTERN).date() == today]
     future = [game for game in evaluated if parse_time(game["start_et"]).astimezone(EASTERN).date() > today]
     for side in ("over", "under"):
         page.extend(["", f"## Today's {side.title()} Totals", "", *table(today_games, side)])
+    page.extend(["", "Times ET; * indicates a locked pregame snapshot. Edge is in percentage points."])
     page.extend(["", "## Upcoming NHL Slate (Next 72 Hours)"])
     for side in ("over", "under"):
         page.extend(["", f"### {side.title()} Totals", "", *table(future, side)])
@@ -1091,8 +1152,10 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
                           "fanduel_odds": int(game[f"{side}_american"]) if game["market"] == "fanduel_main" else None,
                           "bookmaker": game["market"].removesuffix("_main"),
                           "three_way_win_pct": round(100 * game[f"{side}_three_way_win_probability"], 6),
+                          "composite_score": game.get(f"{side}_composite_score"),
                           "decision": tier})
-    picks.sort(key=lambda pick: -pick["three_way_win_pct"])
+    picks.sort(key=lambda pick: (-(pick["composite_score"] if pick["composite_score"] is not None else -1),
+                                 -pick["three_way_win_pct"]))
     write_json(path.with_name("latest_picks.json"), picks)
     legs = {}
     for pick in picks:

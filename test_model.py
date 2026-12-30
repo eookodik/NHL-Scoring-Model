@@ -256,9 +256,9 @@ class LiveFeedTests(unittest.TestCase):
             away_injury_status="READY", home_injury_status="READY")
         model.add_market_checks(row)
         reason = model.slate_reason(row, "over")
-        self.assertIn("Backup 0.890 Confirmed", reason)
-        self.assertIn("Rest: 1d+", reason)
-        self.assertIn("TOP PRIORITY", reason)
+        self.assertIn("confirmed backup", reason)
+        self.assertIn("Both teams score well", reason)
+        self.assertTrue(6 <= len(reason.split()) <= 10)
 
     def test_complete_league_start_ranks(self):
         rows, data = [], {}
@@ -287,7 +287,7 @@ class LiveFeedTests(unittest.TestCase):
             feed = json.loads((path / "daily_slate.json").read_text())
             self.assertEqual(len(feed), 4)
             self.assertEqual(set(feed[0]), {"sport", "game_id", "start_et", "matchup", "market", "main_line", "projection", "bookmaker",
-                                           "edge", "odds", "decision", "tier", "reason", "updated_at",
+                                           "edge", "odds", "decision", "tier", "composite_score", "reason", "updated_at",
                                            "baseline_win_pct", "matchup_win_pct", "market_win_pct",
                                            "consensus_win_pct", "away_goalie_status", "home_goalie_status",
                                            "matchup_over_5_5_pct", "matchup_over_6_5_pct", "matchup_under_6_5_pct"})
@@ -302,12 +302,12 @@ class LiveFeedTests(unittest.TestCase):
             self.assertEqual((under["baseline_win_pct"], under["matchup_win_pct"]), (30., 20.))
             self.assertIsNone(feed[0]["market_win_pct"])
             self.assertIsNone(feed[0]["consensus_win_pct"])
-            self.assertIn("+9.3% edge", priced["reason"])
-            self.assertIn("Home B2B", priced["reason"])
+            self.assertEqual(priced["composite_score"], row["over_composite_score"])
+            self.assertIn("B2B fatigue", priced["reason"])
             self.assertIsNone(feed[0]["main_line"])
             self.assertIsNone(feed[0]["odds"])
             page = (path / "README.md").read_text()
-            self.assertIn("Base % | Match % | Mkt % | Win % | Decision | Reason |", page)
+            self.assertIn("|Base%|Match%|Win%|Edge|Decision|Reason|", page)
             model.publish_daily_picks(path / "README.md", [], now.date(), now + timedelta(hours=3), 0, path)
             locked = json.loads((path / "daily_slate.json").read_text())
             self.assertEqual(len(locked), 4)
@@ -346,9 +346,9 @@ class LiveFeedTests(unittest.TestCase):
                 model.publish_daily_picks(path / "README.md", [future, today, outside], now.date(), now, 2, path)
             page = (path / "README.md").read_text()
             self.assertLess(page.index("PLAY vs. PASS"), page.index("Today's Over Totals"))
-            self.assertLess(page.index("LAK @ NJD"), page.index("Upcoming NHL Slate"))
-            self.assertGreater(page.index("MTL @ NJD"), page.index("Upcoming NHL Slate"))
-            self.assertNotIn("BOS @ NJD", page)
+            self.assertLess(page.index("LAK@NJD"), page.index("Upcoming NHL Slate"))
+            self.assertGreater(page.index("MTL@NJD"), page.index("Upcoming NHL Slate"))
+            self.assertNotIn("BOS@NJD", page)
             records = json.loads((path / "daily_slate.json").read_text())
             self.assertEqual(len(records), 4)
             self.assertEqual({record["market"] for record in records}, {"Over", "Under"})
@@ -520,8 +520,82 @@ class BackToBackTests(unittest.TestCase):
         games[-2]["gameScheduleState"] = "PPD"
         rested = decision()
         self.assertLess(tired["p_over"], rested["p_over"])
-        self.assertIn(tired["over_tier"], {"TOP PRIORITY", "STRONG LEAN", "PASS"})
-        self.assertIn(rested["over_tier"], {"TOP PRIORITY", "STRONG LEAN", "PASS"})
+        self.assertIn(tired["over_tier"], {"TOP PRIORITY", "STRONG LEAN", "LEAN", "PASS"})
+        self.assertIn(rested["over_tier"], {"TOP PRIORITY", "STRONG LEAN", "LEAN", "PASS"})
+
+
+class CompositeScoreTests(unittest.TestCase):
+    def test_weighted_components_and_tier_boundaries(self):
+        row = AntiSteamTests().row(over_american=-110, under_american=110)
+        score = model.composite_score(row, "over", .6, model.implied_probability(-110), 1.)
+        self.assertEqual(score, 87.4)
+        for value, tier in ((57.9, "PASS"), (58, "LEAN"), (64.9, "LEAN"),
+                            (65, "STRONG LEAN"), (74.9, "STRONG LEAN"), (75, "TOP PRIORITY")):
+            self.assertEqual(model.score_tier(value), tier)
+
+    def test_price_penalty_has_no_vig_cliffs(self):
+        row = AntiSteamTests().row()
+        for prices in ((-129, -130, -131), (-144, -145, -146)):
+            scores = [model.composite_score(row, "over", .6, model.implied_probability(price), 1.05)
+                      for price in prices]
+            self.assertGreaterEqual(scores[0], scores[1])
+            self.assertGreaterEqual(scores[1], scores[2])
+            self.assertLessEqual(scores[0] - scores[2], .201)
+        self.assertGreater(model.composite_score(row, "over", .6, .55, 1.02),
+                           model.composite_score(row, "over", .6, .55, 1.10))
+
+    def test_two_way_goalie_and_rest_affect_both_sides_without_veto(self):
+        row = AntiSteamTests().row(away_reg_goals=2.9, home_reg_goals=3.,
+                                   home_goalie_status="NHL_CONFIRMED", home_goalie_adjustment=-.4,
+                                   home_goalie_is_backup=True)
+        weaker = dict(row, away_reg_goals=2.4, home_goalie_status="PROJECTED_STARTER")
+        for side, comparison in (("over", self.assertGreater), ("under", self.assertLess)):
+            comparison(model.composite_score(row, side, .6, .55, 1.05),
+                       model.composite_score(weaker, side, .6, .55, 1.05))
+        tired = dict(row, home_back_to_back=True)
+        self.assertLess(model.composite_score(tired, "over", .6, .55, 1.05),
+                        model.composite_score(row, "over", .6, .55, 1.05))
+        self.assertGreater(model.composite_score(tired, "under", .6, .55, 1.05),
+                           model.composite_score(row, "under", .6, .55, 1.05))
+
+    def test_missing_market_clears_stale_scores_and_reasons_are_compact(self):
+        row = AntiSteamTests().row(away_back_to_back=True, home_goalie_status="EXPECTED")
+        model.add_market_checks(row)
+        row["under_american"] = ""
+        model.add_market_checks(row)
+        self.assertEqual(row["over_tier"], "PASS")
+        self.assertIsNone(row["over_composite_score"])
+        self.assertIsNone(row["over_three_way_win_probability"])
+        self.assertIsNone(row["over_model_gap_pp"])
+        model.rank_slate([row])
+        reason = model.slate_reason(row, "over")
+        self.assertIn("price unavailable", reason)
+        self.assertTrue(6 <= len(reason.split()) <= 10)
+
+    def test_lean_export_and_legacy_history_migration(self):
+        row = AntiSteamTests().row(projected_total=4.2)
+        model.add_market_checks(row)
+        self.assertEqual(row["over_tier"], "LEAN")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            history = path / "history_log.csv"
+            legacy_columns = [key for key in model.daily_slate_records([row], datetime.now(timezone.utc))[0]
+                              if key != "composite_score"]
+            with history.open("w", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=legacy_columns)
+                writer.writeheader()
+                writer.writerow(dict(game_id="old", market="Over", updated_at="old"))
+            model.publish_daily_picks(path / "README.md", [row], date(2026, 12, 18),
+                                      datetime(2026, 12, 18, 22, 1, tzinfo=timezone.utc), 1, path)
+            records = json.loads((path / "daily_slate.json").read_text())
+            over = next(record for record in records if record["market"] == "Over")
+            self.assertEqual((over["decision"], over["tier"]), ("PLAY", "LEAN"))
+            self.assertEqual(json.loads((path / "latest_picks.json").read_text()), [])
+            with history.open(newline="") as stream:
+                saved = list(csv.DictReader(stream))
+            self.assertEqual(saved[0]["game_id"], "old")
+            self.assertEqual(saved[0]["composite_score"], "")
+            self.assertEqual(float(saved[1]["composite_score"]), row["over_composite_score"])
 
 
 class AntiSteamTests(unittest.TestCase):
@@ -580,11 +654,11 @@ class AntiSteamTests(unittest.TestCase):
     def test_line_rebounds_are_informational(self):
         earlier = [self.row(6.5, "2026-12-18T17:00:00+00:00"),
                    self.row(6., "2026-12-18T20:00:00+00:00")]
-        row = self.check(self.row(6.5, p_over=.2, p_under=.8, baseline_p_over=.3,
+        row = self.check(self.row(6.5, projected_total=5., p_over=.2, p_under=.8, baseline_p_over=.3,
                                   baseline_p_under=.7, over_american=130, under_american=-150), earlier)
         self.assertTrue(row["anti_steam_drop"])
         self.assertEqual(row["over_tier"], "PASS")
-        self.assertEqual(row["under_tier"], "TOP PRIORITY")
+        self.assertIn(row["under_tier"], {"TOP PRIORITY", "STRONG LEAN"})
 
     def test_line_drop_does_not_veto_published_feed_or_paper_log(self):
         import nhl_automation
@@ -612,13 +686,14 @@ class GuardrailTests(unittest.TestCase):
         return row["over_tier"]
 
     def test_low_team_rates_do_not_veto(self):
-        self.assertEqual(self.decision(away_reg_goals=2.65), "TOP PRIORITY")
-        self.assertEqual(self.decision(away_reg_goals=2.6499, home_reg_goals=4.5), "TOP PRIORITY")
-        self.assertEqual(self.decision(line=6.5, over_american=-110, under_american=110,
-                                       away_reg_goals=3.7, home_reg_goals=2.0), "TOP PRIORITY")
+        for changes in (dict(away_reg_goals=2.65),
+                        dict(away_reg_goals=2.6499, home_reg_goals=4.5),
+                        dict(line=6.5, over_american=-110, under_american=110,
+                             away_reg_goals=3.7, home_reg_goals=2.0)):
+            self.assertNotEqual(self.decision(**changes), "PASS")
 
     def test_favorite_and_missing_moneylines_do_not_veto(self):
-        self.assertEqual(self.decision(away_moneyline=-190, home_reg_goals=2.0499), "TOP PRIORITY")
+        self.assertNotEqual(self.decision(away_moneyline=-190, home_reg_goals=2.0499), "PASS")
         self.assertEqual(self.decision(away_moneyline=None), "TOP PRIORITY")
         self.assertEqual(self.decision(p_over=.4, away_reg_goals=1.92), "PASS")
 
@@ -686,11 +761,11 @@ class GuardrailTests(unittest.TestCase):
             model.publish_daily_picks(path / "README.md", [row], date(2026, 12, 18),
                                       datetime(2026, 12, 18, 22, 1, tzinfo=timezone.utc), 1, path)
             report = (path / "README.md").read_text()
-            self.assertIn("TOP PRIORITY", report)
+            self.assertIn("STRONG LEAN", report)
             self.assertIn("## Today's Over Totals", report)
             self.assertIn("## Today's Under Totals", report)
             self.assertEqual(report.count(
-                "| Start ET | Matchup | Away | Home | Total | Pick / Odds | Base % | Match % | Mkt % | Win % | Decision | Reason |"
+                "|Time|Matchup|Proj|Pick/Odds|Base%|Match%|Win%|Edge|Decision|Reason|"
             ), 4)
             self.assertEqual(len(json.loads((path / "latest_picks.json").read_text())), 1)
 
@@ -728,11 +803,9 @@ class UnderlyingMetricsTests(unittest.TestCase):
         for line in (5.5, 6.5):
             self.assertAlmostEqual(sum(p for total, p in actual.items() if total > line),
                                    sum(p for total, p in expected.items() if total > line), places=11)
-        self.assertEqual(model.edge_tier(.56, .515), "TOP PRIORITY")
-        self.assertEqual(model.edge_tier(.55999, .515), "STRONG LEAN")
-        self.assertEqual(model.edge_tier(.54, .515), "STRONG LEAN")
-        self.assertEqual(model.edge_tier(.53999, .515), "PASS")
-        self.assertEqual(model.edge_tier(.56, .535001), "PASS")
+        for score, tier in ((57.9, "PASS"), (58, "LEAN"), (64.9, "LEAN"),
+                            (65, "STRONG LEAN"), (74.9, "STRONG LEAN"), (75, "TOP PRIORITY")):
+            self.assertEqual(model.score_tier(score), tier)
 
     def test_recent_horizons_influence_scoring(self):
         games, _ = self.fixture()
@@ -894,16 +967,19 @@ class UnderlyingMetricsTests(unittest.TestCase):
             self.assertIn("Suggested Daily Parlay", report)
             self.assertEqual(len(json.loads((path / "latest_picks.json").read_text())), 2)
 
-    def test_over_55_thresholds_and_invalid_signals(self):
-        for target, expected in ((.5399, "PASS"), (.5401, "STRONG LEAN"),
-                                 (.5599, "STRONG LEAN"), (.5601, "TOP PRIORITY")):
+    def test_win_probability_changes_score_continuously(self):
+        scores = []
+        for target in (.5399, .5401, .5599, .5601):
             market = model.implied_probability(-100)
             signal = (3 * target - market) / 2
             row = AntiSteamTests().row(
                 version="v3.0", over_american=-100, under_american=100,
                 p_over=signal, p_under=1 - signal, baseline_p_over=signal, baseline_p_under=1 - signal)
             model.add_market_checks(row)
-            self.assertEqual(row["over_tier"], expected)
+            scores.append(row["over_composite_score"])
+        self.assertEqual(scores, sorted(scores))
+        self.assertLessEqual(scores[1] - scores[0], .1)
+        self.assertLessEqual(scores[3] - scores[2], .1)
 
     def test_non_target_totals_pass_even_with_strong_signals_or_missing_prices(self):
         for line in (5.5, 6., 6.5):
@@ -913,7 +989,7 @@ class UnderlyingMetricsTests(unittest.TestCase):
                 for missing in (False, True):
                     with self.subTest(line=line, side=side, missing=missing):
                         row = AntiSteamTests().row(
-                            version="v2.5", line=line,
+                            version="v2.5", line=line, projected_total=7.5 if side == "over" else 4.5,
                             p_over=.8 if side == "over" else .2,
                             p_under=.8 if side == "under" else .2,
                             baseline_p_over=.7 if side == "over" else .3,
@@ -923,19 +999,23 @@ class UnderlyingMetricsTests(unittest.TestCase):
                         if missing:
                             row[f"{side}_american"] = ""
                         model.add_market_checks(row)
-                        self.assertEqual(row[f"{side}_tier"], "PASS" if missing else "TOP PRIORITY")
+                        if missing:
+                            self.assertEqual(row[f"{side}_tier"], "PASS")
+                            self.assertIsNone(row[f"{side}_composite_score"])
+                        else:
+                            self.assertIn(row[f"{side}_tier"], {"TOP PRIORITY", "STRONG LEAN"})
 
-    def test_over_65_play_requires_two_sided_scoring_and_price(self):
+    def test_over_65_scoring_changes_score_without_veto(self):
         def check(**changes):
             values = dict(version="v2.5", line=6.5, over_american=-140, under_american=120,
                           p_over=.6, p_under=.4, baseline_p_over=.6, baseline_p_under=.4,
                           away_reg_goals=3.1, home_reg_goals=3.05)
             row = AntiSteamTests().row(**{**values, **changes})
             model.add_market_checks(row)
-            return row["over_tier"]
+            return row["over_composite_score"]
         baseline = check()
-        self.assertEqual(check(home_reg_goals=2.0), baseline)
-        self.assertEqual(check(away_reg_goals=4.05, home_reg_goals=1.5), baseline)
+        self.assertGreater(baseline, check(home_reg_goals=2.0))
+        self.assertGreater(baseline, check(away_reg_goals=4.05, home_reg_goals=1.5))
 
     def test_team_goals_published_and_play_enters_feed(self):
         row = AntiSteamTests().row(
@@ -949,15 +1029,14 @@ class UnderlyingMetricsTests(unittest.TestCase):
                                       datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc), 1, path)
             page = (path / "README.md").read_text()
             self.assertIn(
-                "| Start ET | Matchup | Away | Home | Total | Pick / Odds | Base % | Match % | Mkt % | Win % | Decision | Reason |",
+                "|Time|Matchup|Proj|Pick/Odds|Base%|Match%|Win%|Edge|Decision|Reason|",
                 page)
-            self.assertIn("| 3.10 | 3.05 | 7.00 |", page)
-            self.assertIn("| 60.0% | 60.0% | 56.2% | 58.7% |", page)
-            table_rows = [line for line in page.splitlines() if line.startswith("| ") and "LAK @ NJD" in line]
+            self.assertIn("|7.00|O6.5/-140FD|60%|60%|59%|", page)
+            table_rows = [line for line in page.splitlines() if line.startswith("|") and "LAK@NJD" in line]
             self.assertTrue(table_rows)
-            self.assertTrue(all(len(line.split("|")) == 14 for line in table_rows))
+            self.assertTrue(all(len(line.split("|")) == 12 for line in table_rows))
             self.assertTrue(all("\n" not in line for line in table_rows))
-            self.assertIn("Rest:", page)
+            self.assertTrue(all(6 <= len(line.split("|")[-2].split()) <= 10 for line in table_rows))
 
     def test_non_targets_cannot_enter_parlay_or_feed_even_with_stale_tiers(self):
         rows = []

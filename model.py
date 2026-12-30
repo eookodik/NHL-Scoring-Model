@@ -1095,8 +1095,8 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
         rate = f"{wins / (wins + losses):.1%}" if wins + losses else "—"
         page.append(f"| {decision} | {wins} | {losses} | {results.count('PUSH')} | {rate} |")
 
-    header = ["|Time|Matchup|Proj|Pick/Odds|Base%|Match%|Win%|Edge|Decision|Reason|",
-              "|---|---|---:|---|---:|---:|---:|---:|---|---|"]
+    header = ["|Time|Matchup|Proj A-H|Pick/Odds|Base%|Match%|Mkt%|Win%|Edge|Decision|Reason|",
+              "|---|---|---|---|---:|---:|---:|---:|---:|---|---|"]
 
     def format_number(value, pattern):
         return format(value, pattern) if isinstance(value, (int, float)) and math.isfinite(value) else "—"
@@ -1117,10 +1117,13 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
             score = game.get(f"{side}_composite_score")
             tier = game.get(f"{side}_tier") or "PASS"
             decision = f"{tier} ({score:.1f})" if isinstance(score, (int, float)) else tier
-            cells = [label, f"{game['away']}@{game['home']}",
-                     format_number(game.get("projected_total"), ".2f"), pick,
+            projection = (f"{format_number(game.get('away_reg_goals'), '.2f')}–"
+                          f"{format_number(game.get('home_reg_goals'), '.2f')} "
+                          f"({format_number(game.get('projected_total'), '.2f')})")
+            cells = [label, f"{game['away']}@{game['home']}", projection, pick,
                      format_number(game.get(f"baseline_p_{side}"), ".0%"),
                      format_number(game.get(f"p_{side}"), ".0%"),
+                     format_number(game.get(f"{side}_market_win_probability"), ".0%"),
                      format_number(game.get(f"{side}_three_way_win_probability"), ".0%"),
                      format_number(game.get(f"{side}_model_gap_pp"), "+.1f"),
                      decision,
@@ -1132,7 +1135,9 @@ def publish_daily_picks(path, rows, today, as_of, upcoming_count, archive=Path("
     future = [game for game in evaluated if parse_time(game["start_et"]).astimezone(EASTERN).date() > today]
     for side in ("over", "under"):
         page.extend(["", f"## Today's {side.title()} Totals", "", *table(today_games, side)])
-    page.extend(["", "Times ET; * indicates a locked pregame snapshot. Edge is in percentage points."])
+    page.extend(["", "Times ET; * indicates a locked pregame snapshot. Proj A-H shows regulation goals "
+                 "and expected total (including overtime). Mkt% is the no-vig market probability. "
+                 "Edge is in percentage points."])
     page.extend(["", "## Upcoming NHL Slate (Next 72 Hours)"])
     for side in ("over", "under"):
         page.extend(["", f"### {side.title()} Totals", "", *table(future, side)])

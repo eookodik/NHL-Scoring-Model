@@ -307,10 +307,12 @@ class LiveFeedTests(unittest.TestCase):
             self.assertIsNone(feed[0]["main_line"])
             self.assertIsNone(feed[0]["odds"])
             page = (path / "README.md").read_text()
-            self.assertIn("|Base%|Match%|Win%|Edge|Decision|Reason|", page)
+            self.assertIn("|Base%|Match%|Mkt%|Win%|Edge|Decision|Reason|", page)
+            self.assertIn("|O5.5/—|70%|80%|—|—|—|PASS|", page)
             model.publish_daily_picks(path / "README.md", [], now.date(), now + timedelta(hours=3), 0, path)
             locked = json.loads((path / "daily_slate.json").read_text())
             self.assertEqual(len(locked), 4)
+            self.assertIn("3.20–2.65 (7.00)", (path / "README.md").read_text())
             self.assertTrue(all(item["updated_at"] == row["forecast_at_utc"] for item in locked))
             self.assertEqual(locked[-1]["projection"], row["projected_total"])
             self.assertEqual(locked[-1]["consensus_win_pct"], priced["consensus_win_pct"]
@@ -765,7 +767,7 @@ class GuardrailTests(unittest.TestCase):
             self.assertIn("## Today's Over Totals", report)
             self.assertIn("## Today's Under Totals", report)
             self.assertEqual(report.count(
-                "|Time|Matchup|Proj|Pick/Odds|Base%|Match%|Win%|Edge|Decision|Reason|"
+                "|Time|Matchup|Proj A-H|Pick/Odds|Base%|Match%|Mkt%|Win%|Edge|Decision|Reason|"
             ), 4)
             self.assertEqual(len(json.loads((path / "latest_picks.json").read_text())), 1)
 
@@ -1029,12 +1031,13 @@ class UnderlyingMetricsTests(unittest.TestCase):
                                       datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc), 1, path)
             page = (path / "README.md").read_text()
             self.assertIn(
-                "|Time|Matchup|Proj|Pick/Odds|Base%|Match%|Win%|Edge|Decision|Reason|",
+                "|Time|Matchup|Proj A-H|Pick/Odds|Base%|Match%|Mkt%|Win%|Edge|Decision|Reason|",
                 page)
-            self.assertIn("|7.00|O6.5/-140FD|60%|60%|59%|", page)
+            self.assertIn("|3.10–3.05 (7.00)|O6.5/-140FD|60%|60%|56%|59%|", page)
             table_rows = [line for line in page.splitlines() if line.startswith("|") and "LAK@NJD" in line]
-            self.assertTrue(table_rows)
-            self.assertTrue(all(len(line.split("|")) == 12 for line in table_rows))
+            self.assertEqual(len(table_rows), 2)
+            self.assertIn("|3.10–3.05 (7.00)|U6.5/+120FD|40%|40%|44%|41%|", page)
+            self.assertTrue(all(len(line.split("|")) == 13 for line in table_rows))
             self.assertTrue(all("\n" not in line for line in table_rows))
             self.assertTrue(all(6 <= len(line.split("|")[-2].split()) <= 10 for line in table_rows))
 

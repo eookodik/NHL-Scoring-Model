@@ -7,23 +7,23 @@
     "market": "Over",
     "main_line": 5.5,
     "projection": 6.721861361832686,
-    "edge": 1.489590879513436,
-    "odds": -130,
+    "edge": 1.7339680405737856,
+    "odds": -128,
     "bookmaker": "fanduel",
     "baseline_win_pct": 56.373525,
     "matchup_win_pct": 63.863759,
     "matchup_over_5_5_pct": 63.863759,
     "matchup_over_6_5_pct": 52.823276,
     "matchup_under_6_5_pct": 47.176724,
-    "market_win_pct": 53.796706,
-    "consensus_win_pct": 58.01133,
+    "market_win_pct": 53.385672,
+    "consensus_win_pct": 57.874319,
     "away_goalie_status": "CONFIRMED",
     "home_goalie_status": "CONFIRMED",
     "decision": "PLAY",
     "tier": "TOP PRIORITY",
-    "composite_score": 77.2,
+    "composite_score": 77.1,
     "reason": "One team drives scoring; goalies confirmed; steep price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -33,23 +33,23 @@
     "market": "Under",
     "main_line": 5.5,
     "projection": 6.721861361832686,
-    "edge": -6.55501933033657,
-    "odds": 106,
+    "edge": -6.893926760904012,
+    "odds": 104,
     "bookmaker": "fanduel",
     "baseline_win_pct": 43.626475,
     "matchup_win_pct": 36.136241,
     "matchup_over_5_5_pct": 63.863759,
     "matchup_over_6_5_pct": 52.823276,
     "matchup_under_6_5_pct": 47.176724,
-    "market_win_pct": 46.203294,
-    "consensus_win_pct": 41.98867,
+    "market_win_pct": 46.614328,
+    "consensus_win_pct": 42.125681,
     "away_goalie_status": "CONFIRMED",
     "home_goalie_status": "CONFIRMED",
     "decision": "PASS",
     "tier": "PASS",
-    "composite_score": 34.9,
+    "composite_score": 35.1,
     "reason": "One team drives scoring; goalies confirmed; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -75,7 +75,7 @@
     "tier": "STRONG LEAN",
     "composite_score": 70.2,
     "reason": "Both teams score well; goalies confirmed; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -101,7 +101,7 @@
     "tier": "PASS",
     "composite_score": 42.3,
     "reason": "Both teams score well; goalies confirmed; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -127,7 +127,7 @@
     "tier": "PASS",
     "composite_score": 38.0,
     "reason": "One team drives scoring; confirmed backup; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -153,7 +153,7 @@
     "tier": "STRONG LEAN",
     "composite_score": 70.4,
     "reason": "One team drives scoring; confirmed backup; steep price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -179,7 +179,7 @@
     "tier": "PASS",
     "composite_score": 54.7,
     "reason": "Both teams score well; unconfirmed backup; B2B fatigue; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -205,7 +205,7 @@
     "tier": "PASS",
     "composite_score": 54.2,
     "reason": "Both teams score well; unconfirmed backup; B2B fatigue; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -231,7 +231,7 @@
     "tier": "PASS",
     "composite_score": 54.8,
     "reason": "One team drives scoring; confirmed backup; B2B fatigue; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -257,7 +257,7 @@
     "tier": "PASS",
     "composite_score": 54.5,
     "reason": "One team drives scoring; confirmed backup; B2B fatigue; steep price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -283,7 +283,7 @@
     "tier": "PASS",
     "composite_score": 48.4,
     "reason": "One team drives scoring; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -309,7 +309,7 @@
     "tier": "LEAN",
     "composite_score": 60.7,
     "reason": "One team drives scoring; goalies unconfirmed; steep price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -335,7 +335,7 @@
     "tier": "STRONG LEAN",
     "composite_score": 71.6,
     "reason": "One team drives scoring; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -361,7 +361,7 @@
     "tier": "PASS",
     "composite_score": 37.6,
     "reason": "One team drives scoring; goalies unconfirmed; steep price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -387,7 +387,7 @@
     "tier": "STRONG LEAN",
     "composite_score": 71.1,
     "reason": "One team drives scoring; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -413,7 +413,7 @@
     "tier": "PASS",
     "composite_score": 41.7,
     "reason": "One team drives scoring; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -439,7 +439,7 @@
     "tier": "TOP PRIORITY",
     "composite_score": 83.9,
     "reason": "Both teams score well; confirmed backup; B2B fatigue; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -465,7 +465,7 @@
     "tier": "PASS",
     "composite_score": 30.8,
     "reason": "Both teams score well; confirmed backup; B2B fatigue; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -491,7 +491,7 @@
     "tier": "PASS",
     "composite_score": 55.2,
     "reason": "Both teams score well; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -517,7 +517,7 @@
     "tier": "PASS",
     "composite_score": 53.6,
     "reason": "Both teams score well; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -543,7 +543,7 @@
     "tier": "PASS",
     "composite_score": 49.2,
     "reason": "One team drives scoring; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -569,7 +569,7 @@
     "tier": "LEAN",
     "composite_score": 60.0,
     "reason": "One team drives scoring; goalies unconfirmed; steep price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -595,7 +595,7 @@
     "tier": "STRONG LEAN",
     "composite_score": 68.0,
     "reason": "Both teams score well; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -621,7 +621,7 @@
     "tier": "PASS",
     "composite_score": 42.5,
     "reason": "Both teams score well; goalies unconfirmed; steep price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -647,7 +647,7 @@
     "tier": "STRONG LEAN",
     "composite_score": 65.6,
     "reason": "One team drives scoring; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -673,7 +673,7 @@
     "tier": "PASS",
     "composite_score": 45.7,
     "reason": "One team drives scoring; goalies unconfirmed; lower price",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -699,7 +699,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "Both teams score well; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -725,7 +725,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "Both teams score well; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -751,7 +751,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "Both teams score well; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -777,7 +777,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "Both teams score well; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -803,7 +803,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -829,7 +829,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -855,7 +855,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -881,7 +881,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -907,7 +907,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; unconfirmed backup; B2B fatigue; price unavailable",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -933,7 +933,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; unconfirmed backup; B2B fatigue; price unavailable",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -959,7 +959,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "Both teams score well; unconfirmed backup; B2B fatigue; price unavailable",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -985,7 +985,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "Both teams score well; unconfirmed backup; B2B fatigue; price unavailable",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -1011,7 +1011,7 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   },
   {
     "sport": "NHL",
@@ -1037,6 +1037,6 @@
     "tier": "PASS",
     "composite_score": null,
     "reason": "One team drives scoring; goalies unconfirmed; price unavailable",
-    "updated_at": "2026-12-30T20:55:42.290183+00:00"
+    "updated_at": "2026-12-30T20:58:42.915389+00:00"
   }
 ]

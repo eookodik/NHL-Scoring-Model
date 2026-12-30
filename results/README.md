@@ -1,6 +1,6 @@
 # NHL V3.0 picks — 2026-12-30
 
-Last updated **2026-12-30 03:55 PM EST**
+Last updated **2026-12-30 03:58 PM EST**
 
 ## PLAY vs. PASS Performance Scorecard
 
@@ -15,7 +15,7 @@ Historical graded decisions; earlier model versions are included.
 
 |Time|Matchup|Proj|Pick/Odds|Base%|Match%|Win%|Edge|Decision|Reason|
 |---|---|---:|---|---:|---:|---:|---:|---|---|
-|12/30 16:00|WSH@NYI|6.72|O5.5/-130FD|56%|64%|58%|+1.5|TOP PRIORITY (77.2)|One team drives scoring; goalies confirmed; steep price|
+|12/30 16:00|WSH@NYI|6.72|O5.5/-128FD|56%|64%|58%|+1.7|TOP PRIORITY (77.1)|One team drives scoring; goalies confirmed; steep price|
 |12/30 19:00|BUF@FLA|7.41|O6.5/-105FD|46%|63%|53%|+1.3|STRONG LEAN (70.2)|Both teams score well; goalies confirmed; lower price|
 |12/30 19:30|EDM@BOS|5.61|O6.5/+106FD|46%|35%|42%|-6.2|PASS (38.0)|One team drives scoring; confirmed backup; lower price|
 |12/30 21:30|SEA@VAN|6.52|O6.5/-115FD|46%|50%|49%|-4.6|PASS (54.7)|Both teams score well; unconfirmed backup; B2B fatigue; lower price|
@@ -25,7 +25,7 @@ Historical graded decisions; earlier model versions are included.
 
 |Time|Matchup|Proj|Pick/Odds|Base%|Match%|Win%|Edge|Decision|Reason|
 |---|---|---:|---|---:|---:|---:|---:|---|---|
-|12/30 16:00|WSH@NYI|6.72|U5.5/+106FD|44%|36%|42%|-6.6|PASS (34.9)|One team drives scoring; goalies confirmed; lower price|
+|12/30 16:00|WSH@NYI|6.72|U5.5/+104FD|44%|36%|42%|-6.9|PASS (35.1)|One team drives scoring; goalies confirmed; lower price|
 |12/30 19:00|BUF@FLA|7.41|U6.5/-115FD|54%|37%|47%|-6.0|PASS (42.3)|Both teams score well; goalies confirmed; lower price|
 |12/30 19:30|EDM@BOS|5.61|U6.5/-130FD|54%|65%|58%|+1.1|STRONG LEAN (70.4)|One team drives scoring; confirmed backup; steep price|
 |12/30 21:30|SEA@VAN|6.52|U6.5/-105FD|54%|50%|51%|-0.1|PASS (54.2)|Both teams score well; unconfirmed backup; B2B fatigue; lower price|
@@ -77,6 +77,6 @@ Times ET; * indicates a locked pregame snapshot. Edge is in percentage points.
 
 ## Suggested Daily Parlay
 
-- **WSH @ NYI Over 5.5 (-130)** · TOP PRIORITY
+- **WSH @ NYI Over 5.5 (-128)** · TOP PRIORITY
 - **EDM @ BOS Under 6.5 (-130)** · STRONG LEAN
 - **BUF @ FLA Over 6.5 (-105)** · STRONG LEAN

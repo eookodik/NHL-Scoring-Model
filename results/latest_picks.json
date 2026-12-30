@@ -1,1 +1,98 @@
-[]
+[
+  {
+    "sport": "NHL",
+    "matchup": "WSH @ CBJ",
+    "start_time_et": "2026-12-31T14:00:00-05:00",
+    "side": "Over 6.5",
+    "odds": -118,
+    "fanduel_odds": -118,
+    "bookmaker": "fanduel",
+    "three_way_win_pct": 56.004471,
+    "composite_score": 83.9,
+    "decision": "TOP PRIORITY"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "WSH @ NYI",
+    "start_time_et": "2026-12-30T16:00:00-05:00",
+    "side": "Over 5.5",
+    "odds": -130,
+    "fanduel_odds": -130,
+    "bookmaker": "fanduel",
+    "three_way_win_pct": 58.01133,
+    "composite_score": 77.2,
+    "decision": "TOP PRIORITY"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "CAR @ DET",
+    "start_time_et": "2026-12-31T14:00:00-05:00",
+    "side": "Over 6.5",
+    "odds": 110,
+    "fanduel_odds": 110,
+    "bookmaker": "fanduel",
+    "three_way_win_pct": 52.731662,
+    "composite_score": 71.6,
+    "decision": "STRONG LEAN"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "MTL @ TBL",
+    "start_time_et": "2026-12-31T14:00:00-05:00",
+    "side": "Over 5.5",
+    "odds": -112,
+    "fanduel_odds": -112,
+    "bookmaker": "fanduel",
+    "three_way_win_pct": 54.881914,
+    "composite_score": 71.5,
+    "decision": "STRONG LEAN"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "EDM @ BOS",
+    "start_time_et": "2026-12-30T19:30:00-05:00",
+    "side": "Under 6.5",
+    "odds": -130,
+    "fanduel_odds": -130,
+    "bookmaker": "fanduel",
+    "three_way_win_pct": 57.62035,
+    "composite_score": 70.4,
+    "decision": "STRONG LEAN"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "BUF @ FLA",
+    "start_time_et": "2026-12-30T19:00:00-05:00",
+    "side": "Over 6.5",
+    "odds": -105,
+    "fanduel_odds": -105,
+    "bookmaker": "fanduel",
+    "three_way_win_pct": 52.509052,
+    "composite_score": 70.2,
+    "decision": "STRONG LEAN"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "WPG @ CGY",
+    "start_time_et": "2026-12-31T20:00:00-05:00",
+    "side": "Over 6.5",
+    "odds": 110,
+    "fanduel_odds": 110,
+    "bookmaker": "fanduel",
+    "three_way_win_pct": 51.333963,
+    "composite_score": 68.0,
+    "decision": "STRONG LEAN"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "NYR @ DAL",
+    "start_time_et": "2026-12-31T21:00:00-05:00",
+    "side": "Over 5.5",
+    "odds": -108,
+    "fanduel_odds": -108,
+    "bookmaker": "fanduel",
+    "three_way_win_pct": 53.196822,
+    "composite_score": 65.6,
+    "decision": "STRONG LEAN"
+  }
+]

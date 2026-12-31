@@ -1,62 +1,14 @@
 [
   {
     "sport": "NHL",
-    "matchup": "WSH @ CBJ",
-    "start_time_et": "2026-12-31T14:00:00-05:00",
-    "side": "Over 6.5",
-    "odds": -120,
-    "fanduel_odds": -120,
-    "bookmaker": "fanduel",
-    "three_way_win_pct": 56.147972,
-    "composite_score": 84.3,
-    "decision": "TOP PRIORITY"
-  },
-  {
-    "sport": "NHL",
-    "matchup": "NYR @ DAL",
-    "start_time_et": "2026-12-31T21:00:00-05:00",
-    "side": "Over 5.5",
-    "odds": -138,
-    "fanduel_odds": -138,
-    "bookmaker": "fanduel",
-    "three_way_win_pct": 58.217569,
-    "composite_score": 82.0,
-    "decision": "TOP PRIORITY"
-  },
-  {
-    "sport": "NHL",
-    "matchup": "CAR @ DET",
-    "start_time_et": "2026-12-31T14:00:00-05:00",
-    "side": "Over 6.5",
-    "odds": 100,
-    "fanduel_odds": 100,
-    "bookmaker": "fanduel",
-    "three_way_win_pct": 53.477614,
-    "composite_score": 72.5,
-    "decision": "STRONG LEAN"
-  },
-  {
-    "sport": "NHL",
     "matchup": "NJD @ ANA",
     "start_time_et": "2027-01-01T16:00:00-05:00",
     "side": "Over 6.5",
-    "odds": -122,
-    "fanduel_odds": -122,
+    "odds": -128,
+    "fanduel_odds": -128,
     "bookmaker": "fanduel",
-    "three_way_win_pct": 53.901143,
-    "composite_score": 72.1,
-    "decision": "STRONG LEAN"
-  },
-  {
-    "sport": "NHL",
-    "matchup": "MTL @ TBL",
-    "start_time_et": "2026-12-31T14:00:00-05:00",
-    "side": "Over 5.5",
-    "odds": -110,
-    "fanduel_odds": -110,
-    "bookmaker": "fanduel",
-    "three_way_win_pct": 54.737589,
-    "composite_score": 71.3,
+    "three_way_win_pct": 54.242863,
+    "composite_score": 72.4,
     "decision": "STRONG LEAN"
   },
   {
@@ -68,7 +20,19 @@
     "fanduel_odds": 104,
     "bookmaker": "fanduel",
     "three_way_win_pct": 51.738196,
-    "composite_score": 69.4,
+    "composite_score": 68.6,
+    "decision": "STRONG LEAN"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "NYR @ DAL",
+    "start_time_et": "2026-12-31T21:00:00-05:00",
+    "side": "Over 5.5",
+    "odds": -140,
+    "fanduel_odds": -140,
+    "bookmaker": "fanduel",
+    "three_way_win_pct": 55.182017,
+    "composite_score": 66.7,
     "decision": "STRONG LEAN"
   },
   {
@@ -76,11 +40,11 @@
     "matchup": "PHI @ SJS",
     "start_time_et": "2027-01-01T16:00:00-05:00",
     "side": "Under 6.5",
-    "odds": -130,
-    "fanduel_odds": -130,
+    "odds": -132,
+    "fanduel_odds": -132,
     "bookmaker": "fanduel",
-    "three_way_win_pct": 56.474632,
-    "composite_score": 65.5,
+    "three_way_win_pct": 56.609358,
+    "composite_score": 65.6,
     "decision": "STRONG LEAN"
   }
 ]

@@ -4,11 +4,11 @@
     "matchup": "WSH @ CBJ",
     "start_time_et": "2026-12-31T14:00:00-05:00",
     "side": "Over 6.5",
-    "odds": -120,
-    "fanduel_odds": -120,
+    "odds": -115,
+    "fanduel_odds": -115,
     "bookmaker": "fanduel",
-    "three_way_win_pct": 56.147972,
-    "composite_score": 83.9,
+    "three_way_win_pct": 55.866439,
+    "composite_score": 84.0,
     "decision": "TOP PRIORITY"
   },
   {
@@ -16,11 +16,11 @@
     "matchup": "CAR @ DET",
     "start_time_et": "2026-12-31T14:00:00-05:00",
     "side": "Over 6.5",
-    "odds": 106,
-    "fanduel_odds": 106,
+    "odds": -102,
+    "fanduel_odds": -102,
     "bookmaker": "fanduel",
-    "three_way_win_pct": 52.998884,
-    "composite_score": 71.8,
+    "three_way_win_pct": 53.621779,
+    "composite_score": 72.5,
     "decision": "STRONG LEAN"
   },
   {
@@ -52,11 +52,11 @@
     "matchup": "NYR @ DAL",
     "start_time_et": "2026-12-31T21:00:00-05:00",
     "side": "Over 5.5",
-    "odds": -115,
-    "fanduel_odds": -115,
+    "odds": -118,
+    "fanduel_odds": -118,
     "bookmaker": "fanduel",
-    "three_way_win_pct": 53.702288,
-    "composite_score": 65.9,
+    "three_way_win_pct": 53.84032,
+    "composite_score": 65.8,
     "decision": "STRONG LEAN"
   }
 ]

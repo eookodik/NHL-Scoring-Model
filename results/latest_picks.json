@@ -1,14 +1,62 @@
 [
   {
     "sport": "NHL",
+    "matchup": "CGY @ WPG",
+    "start_time_et": "2027-01-02T19:00:00-05:00",
+    "side": "Over 6.5",
+    "odds": 105,
+    "fanduel_odds": null,
+    "bookmaker": "draftkings",
+    "three_way_win_pct": 53.248427,
+    "composite_score": 75.0,
+    "decision": "TOP PRIORITY"
+  },
+  {
+    "sport": "NHL",
     "matchup": "NJD @ ANA",
     "start_time_et": "2027-01-01T16:00:00-05:00",
     "side": "Over 6.5",
-    "odds": -128,
-    "fanduel_odds": -128,
+    "odds": -134,
+    "fanduel_odds": -134,
     "bookmaker": "fanduel",
-    "three_way_win_pct": 53.816267,
-    "composite_score": 72.6,
+    "three_way_win_pct": 54.2205,
+    "composite_score": 73.2,
+    "decision": "STRONG LEAN"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "NSH @ CAR",
+    "start_time_et": "2027-01-02T19:00:00-05:00",
+    "side": "Over 6.5",
+    "odds": -118,
+    "fanduel_odds": null,
+    "bookmaker": "draftkings",
+    "three_way_win_pct": 53.292038,
+    "composite_score": 67.6,
+    "decision": "STRONG LEAN"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "BUF @ TBL",
+    "start_time_et": "2027-01-02T19:00:00-05:00",
+    "side": "Over 6.5",
+    "odds": -105,
+    "fanduel_odds": null,
+    "bookmaker": "draftkings",
+    "three_way_win_pct": 51.674484,
+    "composite_score": 66.3,
+    "decision": "STRONG LEAN"
+  },
+  {
+    "sport": "NHL",
+    "matchup": "NJD @ LAK",
+    "start_time_et": "2027-01-02T21:00:00-05:00",
+    "side": "Over 6.5",
+    "odds": -105,
+    "fanduel_odds": null,
+    "bookmaker": "draftkings",
+    "three_way_win_pct": 51.355118,
+    "composite_score": 65.8,
     "decision": "STRONG LEAN"
   },
   {
@@ -16,11 +64,11 @@
     "matchup": "PHI @ SJS",
     "start_time_et": "2027-01-01T16:00:00-05:00",
     "side": "Under 6.5",
-    "odds": -132,
-    "fanduel_odds": -132,
+    "odds": -134,
+    "fanduel_odds": -134,
     "bookmaker": "fanduel",
-    "three_way_win_pct": 56.609358,
-    "composite_score": 65.6,
+    "three_way_win_pct": 56.741853,
+    "composite_score": 65.7,
     "decision": "STRONG LEAN"
   }
 ]

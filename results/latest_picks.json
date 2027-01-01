@@ -7,32 +7,8 @@
     "odds": -128,
     "fanduel_odds": -128,
     "bookmaker": "fanduel",
-    "three_way_win_pct": 54.242863,
-    "composite_score": 72.4,
-    "decision": "STRONG LEAN"
-  },
-  {
-    "sport": "NHL",
-    "matchup": "WPG @ CGY",
-    "start_time_et": "2026-12-31T20:00:00-05:00",
-    "side": "Over 6.5",
-    "odds": 104,
-    "fanduel_odds": 104,
-    "bookmaker": "fanduel",
-    "three_way_win_pct": 51.738196,
-    "composite_score": 68.6,
-    "decision": "STRONG LEAN"
-  },
-  {
-    "sport": "NHL",
-    "matchup": "NYR @ DAL",
-    "start_time_et": "2026-12-31T21:00:00-05:00",
-    "side": "Over 5.5",
-    "odds": -140,
-    "fanduel_odds": -140,
-    "bookmaker": "fanduel",
-    "three_way_win_pct": 55.182017,
-    "composite_score": 66.7,
+    "three_way_win_pct": 53.816267,
+    "composite_score": 72.6,
     "decision": "STRONG LEAN"
   },
   {

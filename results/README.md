@@ -1,6 +1,6 @@
 # NHL V3.0 picks — 2027-01-01
 
-Last updated **2027-01-01 06:57 PM EST**
+Last updated **2027-01-01 09:08 PM EST**
 
 ## PLAY vs. PASS Performance Scorecard
 
@@ -8,8 +8,8 @@ Historical graded decisions; earlier model versions are included.
 
 | Decision | Wins | Losses | Pushes | Win rate |
 |---|---:|---:|---:|---:|
-| PLAY | 34 | 21 | 0 | 61.8% |
-| PASS | 117 | 124 | 0 | 48.5% |
+| PLAY | 34 | 22 | 0 | 60.7% |
+| PASS | 118 | 124 | 0 | 48.8% |
 
 ## Today's Over Totals
 
@@ -47,17 +47,22 @@ Times ET; * indicates a locked pregame snapshot. Proj A-H shows regulation goals
 |01/02 19:00|BOS@CBJ|3.59–2.65 (6.39)|O6.5/-110FD|46%|48%|50%|48%|-4.6|PASS (51.6)|One team drives scoring; unconfirmed backup; B2B fatigue; lower price|
 |01/02 19:00|STL@MIN|3.50–3.12 (6.77)|O6.5/+104FD|46%|54%|47%|49%|-0.3|LEAN (58.9)|Both teams score well; confirmed backup; B2B fatigue; lower price|
 |01/02 19:00|CGY@WPG|3.61–3.97 (7.73)|O6.5/+110FD|46%|67%|45%|53%|+5.2|STRONG LEAN (73.8)|Both teams score well; goalies unconfirmed; lower price|
-|01/02 19:00|TOR@SJS|3.05–2.74 (5.96)|O6.5/-110FD|46%|41%|50%|46%|-6.8|PASS (44.9)|One team drives scoring; unconfirmed backup; B2B fatigue; lower price|
-|01/02 20:00|CHI@DAL|2.05–3.77 (5.95)|O5.5/-122FD|57%|52%|52%|54%|-1.3|LEAN (62.9)|One team drives scoring; unconfirmed backup; B2B fatigue; lower price|
-|01/02 21:00|NJD@LAK|3.39–3.60 (7.15)|O6.5/-105FD|46%|59%|49%|51%|+0.1|STRONG LEAN (65.8)|Both teams score well; unconfirmed backup; B2B fatigue; lower price|
+|01/02 19:00|TOR@SJS|3.05–2.74 (5.96)|O6.5/-106FD|46%|41%|49%|45%|-6.2|PASS (44.8)|One team drives scoring; unconfirmed backup; B2B fatigue; lower price|
+|01/02 20:00|CHI@DAL|2.05–3.77 (5.95)|O5.5/-124FD|57%|52%|53%|54%|-1.5|LEAN (63.0)|One team drives scoring; unconfirmed backup; B2B fatigue; lower price|
+|01/02 21:00|NJD@LAK|3.39–3.60 (7.15)|O6.5/-114FD|46%|59%|51%|52%|-1.3|STRONG LEAN (66.7)|Both teams score well; unconfirmed backup; B2B fatigue; lower price|
 |01/02 22:00|VAN@UTA|2.20–3.60 (5.94)|O6.5/+106FD|46%|40%|46%|44%|-4.5|PASS (44.5)|One team drives scoring; goalies unconfirmed; lower price|
 |01/02 22:00|COL@VGK|3.70–2.31 (6.15)|O6.5/-102FD|46%|44%|48%|46%|-4.7|PASS (47.8)|One team drives scoring; goalies unconfirmed; lower price|
 |01/02 22:00|NYI@SEA|3.33–2.62 (6.11)|O6.5/+112FD|46%|43%|45%|45%|-2.5|PASS (45.2)|One team drives scoring; goalies unconfirmed; lower price|
-|01/03 15:00|EDM@PIT|3.99–2.71 (6.84)|O5.5/—|56%|66%|—|—|—|PASS|One team drives scoring; unconfirmed backup; B2B fatigue; price unavailable|
+|01/03 15:00|EDM@PIT|4.14–2.59 (6.86)|O5.5/—|56%|66%|—|—|—|PASS|One team drives scoring; unconfirmed backup; B2B fatigue; price unavailable|
 |01/03 18:00|CBJ@NYR|2.72–3.81 (6.69)|O5.5/—|56%|63%|—|—|—|PASS|One team drives scoring; unconfirmed backup; B2B fatigue; price unavailable|
 |01/03 19:00|CGY@STL|3.78–4.08 (8.01)|O5.5/—|56%|79%|—|—|—|PASS|Both teams score well; unconfirmed backup; B2B fatigue; price unavailable|
 |01/03 20:00|PHI@ANA|3.53–2.76 (6.46)|O5.5/—|56%|60%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
 |01/03 20:00|VAN@SEA|2.88–3.98 (7.00)|O5.5/—|56%|68%|—|—|—|PASS|One team drives scoring; unconfirmed backup; B2B fatigue; price unavailable|
+|01/04 19:30|WPG@BUF|3.66–4.09 (7.90)|O5.5/—|56%|78%|—|—|—|PASS|Both teams score well; goalies unconfirmed; price unavailable|
+|01/04 19:30|CHI@MTL|2.51–3.46 (6.13)|O5.5/—|56%|55%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
+|01/04 19:30|TOR@WSH|2.86–4.38 (7.37)|O5.5/—|56%|72%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
+|01/04 20:00|DET@DAL|2.84–4.24 (7.21)|O5.5/—|56%|70%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
+|01/04 21:00|VGK@COL|2.53–3.45 (6.14)|O5.5/—|56%|55%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
 
 ### Under Totals
 
@@ -71,17 +76,22 @@ Times ET; * indicates a locked pregame snapshot. Proj A-H shows regulation goals
 |01/02 19:00|BOS@CBJ|3.59–2.65 (6.39)|U6.5/-110FD|54%|52%|50%|52%|-0.2|PASS (57.4)|One team drives scoring; unconfirmed backup; B2B fatigue; lower price|
 |01/02 19:00|STL@MIN|3.50–3.12 (6.77)|U6.5/-128FD|54%|46%|53%|51%|-4.9|PASS (49.1)|Both teams score well; confirmed backup; B2B fatigue; steep price|
 |01/02 19:00|CGY@WPG|3.61–3.97 (7.73)|U6.5/-134FD|54%|33%|55%|47%|-10.1|PASS (38.2)|Both teams score well; goalies unconfirmed; steep price|
-|01/02 19:00|TOR@SJS|3.05–2.74 (5.96)|U6.5/-110FD|54%|59%|50%|54%|+2.1|LEAN (62.1)|One team drives scoring; unconfirmed backup; B2B fatigue; lower price|
-|01/02 20:00|CHI@DAL|2.05–3.77 (5.95)|U5.5/+100FD|43%|48%|48%|46%|-3.7|PASS (46.9)|One team drives scoring; unconfirmed backup; B2B fatigue; lower price|
-|01/02 21:00|NJD@LAK|3.39–3.60 (7.15)|U6.5/-115FD|54%|41%|51%|49%|-4.8|PASS (45.6)|Both teams score well; unconfirmed backup; B2B fatigue; lower price|
+|01/02 19:00|TOR@SJS|3.05–2.74 (5.96)|U6.5/-114FD|54%|59%|51%|55%|+1.5|LEAN (62.0)|One team drives scoring; unconfirmed backup; B2B fatigue; lower price|
+|01/02 20:00|CHI@DAL|2.05–3.77 (5.95)|U5.5/+102FD|43%|48%|47%|46%|-3.3|PASS (46.7)|One team drives scoring; unconfirmed backup; B2B fatigue; lower price|
+|01/02 21:00|NJD@LAK|3.39–3.60 (7.15)|U6.5/-106FD|54%|41%|49%|48%|-3.5|PASS (45.4)|Both teams score well; unconfirmed backup; B2B fatigue; lower price|
 |01/02 22:00|VAN@UTA|2.20–3.60 (5.94)|U6.5/-130FD|54%|60%|54%|56%|-0.6|LEAN (64.8)|One team drives scoring; goalies unconfirmed; steep price|
 |01/02 22:00|COL@VGK|3.70–2.31 (6.15)|U6.5/-120FD|54%|56%|52%|54%|-0.4|LEAN (61.9)|One team drives scoring; goalies unconfirmed; lower price|
 |01/02 22:00|NYI@SEA|3.33–2.62 (6.11)|U6.5/-138FD|54%|57%|55%|55%|-2.6|LEAN (61.3)|One team drives scoring; goalies unconfirmed; steep price|
-|01/03 15:00|EDM@PIT|3.99–2.71 (6.84)|U5.5/—|44%|34%|—|—|—|PASS|One team drives scoring; unconfirmed backup; B2B fatigue; price unavailable|
+|01/03 15:00|EDM@PIT|4.14–2.59 (6.86)|U5.5/—|44%|34%|—|—|—|PASS|One team drives scoring; unconfirmed backup; B2B fatigue; price unavailable|
 |01/03 18:00|CBJ@NYR|2.72–3.81 (6.69)|U5.5/—|44%|37%|—|—|—|PASS|One team drives scoring; unconfirmed backup; B2B fatigue; price unavailable|
 |01/03 19:00|CGY@STL|3.78–4.08 (8.01)|U5.5/—|44%|21%|—|—|—|PASS|Both teams score well; unconfirmed backup; B2B fatigue; price unavailable|
 |01/03 20:00|PHI@ANA|3.53–2.76 (6.46)|U5.5/—|44%|40%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
 |01/03 20:00|VAN@SEA|2.88–3.98 (7.00)|U5.5/—|44%|32%|—|—|—|PASS|One team drives scoring; unconfirmed backup; B2B fatigue; price unavailable|
+|01/04 19:30|WPG@BUF|3.66–4.09 (7.90)|U5.5/—|44%|22%|—|—|—|PASS|Both teams score well; goalies unconfirmed; price unavailable|
+|01/04 19:30|CHI@MTL|2.51–3.46 (6.13)|U5.5/—|44%|45%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
+|01/04 19:30|TOR@WSH|2.86–4.38 (7.37)|U5.5/—|44%|28%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
+|01/04 20:00|DET@DAL|2.84–4.24 (7.21)|U5.5/—|44%|30%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
+|01/04 21:00|VGK@COL|2.53–3.45 (6.14)|U5.5/—|44%|45%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
 
 ## Suggested Daily Parlay
 

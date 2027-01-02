@@ -1,6 +1,6 @@
 # NHL V3.0 picks — 2027-01-01
 
-Last updated **2027-01-01 09:08 PM EST**
+Last updated **2027-01-01 10:41 PM EST**
 
 ## PLAY vs. PASS Performance Scorecard
 
@@ -63,6 +63,8 @@ Times ET; * indicates a locked pregame snapshot. Proj A-H shows regulation goals
 |01/04 19:30|TOR@WSH|2.86–4.38 (7.37)|O5.5/—|56%|72%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
 |01/04 20:00|DET@DAL|2.84–4.24 (7.21)|O5.5/—|56%|70%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
 |01/04 21:00|VGK@COL|2.53–3.45 (6.14)|O5.5/—|56%|55%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
+|01/04 22:00|PHI@LAK|2.78–3.17 (6.11)|O5.5/—|56%|54%|—|—|—|PASS|One team drives scoring; unconfirmed backup; B2B fatigue; price unavailable|
+|01/04 22:00|NJD@SJS|3.62–2.41 (6.19)|O5.5/—|56%|56%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
 
 ### Under Totals
 
@@ -92,6 +94,8 @@ Times ET; * indicates a locked pregame snapshot. Proj A-H shows regulation goals
 |01/04 19:30|TOR@WSH|2.86–4.38 (7.37)|U5.5/—|44%|28%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
 |01/04 20:00|DET@DAL|2.84–4.24 (7.21)|U5.5/—|44%|30%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
 |01/04 21:00|VGK@COL|2.53–3.45 (6.14)|U5.5/—|44%|45%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
+|01/04 22:00|PHI@LAK|2.78–3.17 (6.11)|U5.5/—|44%|46%|—|—|—|PASS|One team drives scoring; unconfirmed backup; B2B fatigue; price unavailable|
+|01/04 22:00|NJD@SJS|3.62–2.41 (6.19)|U5.5/—|44%|44%|—|—|—|PASS|One team drives scoring; goalies unconfirmed; price unavailable|
 
 ## Suggested Daily Parlay
 

@@ -1,49 +1,49 @@
 # NHL Performance
 
-As of 2027-01-01 ET. Periods end yesterday; the season starts July 1.
+As of 2027-01-02 ET. Periods end yesterday; the season starts July 1.
 
 Latest pre-puck-drop decision per date and matchup from archived FanDuel/DraftKings main lines and published report history. A final PASS removes an earlier pick. Early single-tier archives represent Overs. Model versions are combined; this is separate from the official V2.4 live record.
 
 Scores: ESPN NHL scoreboard, including overtime and shootouts. Win % = wins / (wins + losses); pushes and pending games are excluded. Pending includes unmatched, postponed, or unfinished games.
 
-## Last Night (2026-12-31 to 2026-12-31)
+## Last Night (2027-01-01 to 2027-01-01)
 
 | Breakdown | Wins | Losses | Pushes | Pending | Win % |
 |---|---:|---:|---:|---:|---:|
-| All picks | 4 | 3 | 0 | 0 | 57.1% |
-| TOP PRIORITY | 1 | 0 | 0 | 0 | 100.0% |
+| All picks | 1 | 3 | 0 | 0 | 25.0% |
+| TOP PRIORITY | 0 | 0 | 0 | 0 | — |
 | TOP PLAY | 0 | 0 | 0 | 0 | — |
 | PLAY | 0 | 0 | 0 | 0 | — |
-| STRONG LEAN | 3 | 1 | 0 | 0 | 75.0% |
+| STRONG LEAN | 1 | 1 | 0 | 0 | 50.0% |
 | LEAN | 0 | 2 | 0 | 0 | 0.0% |
-| Overs | 4 | 2 | 0 | 0 | 66.7% |
-| Unders | 0 | 1 | 0 | 0 | 0.0% |
+| Overs | 0 | 2 | 0 | 0 | 0.0% |
+| Unders | 1 | 1 | 0 | 0 | 50.0% |
 
-## Last 7 Days (This Week) (2026-12-25 to 2026-12-31)
+## Last 7 Days (This Week) (2026-12-26 to 2027-01-01)
 
 | Breakdown | Wins | Losses | Pushes | Pending | Win % |
 |---|---:|---:|---:|---:|---:|
-| All picks | 9 | 4 | 0 | 0 | 69.2% |
+| All picks | 10 | 7 | 0 | 0 | 58.8% |
 | TOP PRIORITY | 2 | 0 | 0 | 0 | 100.0% |
 | TOP PLAY | 1 | 1 | 0 | 0 | 50.0% |
 | PLAY | 0 | 0 | 0 | 0 | — |
-| STRONG LEAN | 6 | 1 | 0 | 0 | 85.7% |
-| LEAN | 0 | 2 | 0 | 0 | 0.0% |
-| Overs | 8 | 3 | 0 | 0 | 72.7% |
-| Unders | 1 | 1 | 0 | 0 | 50.0% |
+| STRONG LEAN | 7 | 2 | 0 | 0 | 77.8% |
+| LEAN | 0 | 4 | 0 | 0 | 0.0% |
+| Overs | 8 | 5 | 0 | 0 | 61.5% |
+| Unders | 2 | 2 | 0 | 0 | 50.0% |
 
-## Season-to-Date (2026-07-01 to 2026-12-31)
+## Season-to-Date (2026-07-01 to 2027-01-01)
 
 | Breakdown | Wins | Losses | Pushes | Pending | Win % |
 |---|---:|---:|---:|---:|---:|
-| All picks | 33 | 19 | 0 | 0 | 63.5% |
+| All picks | 34 | 22 | 0 | 0 | 60.7% |
 | TOP PRIORITY | 2 | 0 | 0 | 0 | 100.0% |
 | TOP PLAY | 5 | 3 | 0 | 0 | 62.5% |
 | PLAY | 11 | 9 | 0 | 0 | 55.0% |
-| STRONG LEAN | 8 | 2 | 0 | 0 | 80.0% |
-| LEAN | 7 | 5 | 0 | 0 | 58.3% |
-| Overs | 27 | 12 | 0 | 0 | 69.2% |
-| Unders | 6 | 7 | 0 | 0 | 46.2% |
+| STRONG LEAN | 9 | 3 | 0 | 0 | 75.0% |
+| LEAN | 7 | 7 | 0 | 0 | 50.0% |
+| Overs | 27 | 14 | 0 | 0 | 65.9% |
+| Unders | 7 | 8 | 0 | 0 | 46.7% |
 
 ## Current V2.5 model
 
